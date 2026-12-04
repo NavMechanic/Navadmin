@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_manufacturing_cost",
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "N0_ARTIFACT",
+            "DOCUMENT_SHA256",
+            "N5_QUOTE",
+            "INTERNAL_ESTIMATE"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "description": "ARTIFACT_ID@REVISION, a document name, a quote id …",
+          "minLength": 3,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cost_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Cost Id",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "EMS_ASSEMBLY",
+        "TESTING",
+        "FREIGHT",
+        "PACKAGING",
+        "OTHER"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "basis": {
+      "enum": [
+        "PER_UNIT",
+        "LOT"
+      ],
+      "title": "Basis",
+      "type": "string"
+    },
+    "unit_amount": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Unit Amount"
+    },
+    "quantity": {
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "total": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Total"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "source_node": {
+      "default": "N5",
+      "enum": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6",
+        "N7",
+        "INTERNAL"
+      ],
+      "title": "Source Node",
+      "type": "string"
+    },
+    "description": {
+      "minLength": 3,
+      "title": "Description",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "cost_id",
+    "category",
+    "basis",
+    "unit_amount",
+    "quantity",
+    "total",
+    "currency",
+    "description",
+    "evidence"
+  ],
+  "title": "N7ManufacturingCost",
+  "type": "object"
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_stress_assumptions",
+  "$defs": {
+    "StressAddedCost": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Cost Id",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 3,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cost_id",
+        "amount",
+        "date",
+        "description"
+      ],
+      "title": "StressAddedCost",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "material_escalation_pct": {
+      "anyOf": [
+        {
+          "maximum": 500.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Material Escalation Pct"
+    },
+    "non_material_escalation_pct": {
+      "anyOf": [
+        {
+          "maximum": 500.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Non Material Escalation Pct"
+    },
+    "customer_delay_days": {
+      "maximum": 365,
+      "minimum": 0,
+      "title": "Customer Delay Days",
+      "type": "integer"
+    },
+    "added_costs": {
+      "items": {
+        "$ref": "#/$defs/StressAddedCost"
+      },
+      "title": "Added Costs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "material_escalation_pct",
+    "non_material_escalation_pct",
+    "customer_delay_days"
+  ],
+  "title": "N7StressAssumptions",
+  "type": "object"
+}

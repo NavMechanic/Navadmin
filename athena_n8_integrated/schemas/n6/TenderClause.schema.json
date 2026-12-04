@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/TenderClause",
+  "additionalProperties": false,
+  "description": "One tender clause: mandatory or preferred, owned by a named internal reviewer.",
+  "properties": {
+    "clause_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Clause Id",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "ELIGIBILITY",
+        "TECHNICAL",
+        "COMMERCIAL",
+        "LEGAL",
+        "DELIVERY"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "requirement": {
+      "enum": [
+        "MANDATORY",
+        "PREFERRED"
+      ],
+      "title": "Requirement",
+      "type": "string"
+    },
+    "text": {
+      "maxLength": 2000,
+      "minLength": 3,
+      "title": "Text",
+      "type": "string"
+    },
+    "reviewer_owner": {
+      "description": "principal id who verifies the claimed evidence",
+      "minLength": 2,
+      "title": "Reviewer Owner",
+      "type": "string"
+    },
+    "evidence_required": {
+      "description": "required document ids for this clause",
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Required",
+      "type": "array"
+    },
+    "upstream_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "N0 artifact ID@REV, optionally #REQ-ID for an N2 PRD requirement",
+      "title": "Upstream Ref"
+    }
+  },
+  "required": [
+    "clause_id",
+    "category",
+    "requirement",
+    "text",
+    "reviewer_owner"
+  ],
+  "title": "TenderClause",
+  "type": "object"
+}

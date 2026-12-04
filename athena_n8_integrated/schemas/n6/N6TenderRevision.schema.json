@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/N6TenderRevision",
+  "additionalProperties": false,
+  "properties": {
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "tender_id": {
+      "title": "Tender Id",
+      "type": "string"
+    },
+    "revision": {
+      "title": "Revision",
+      "type": "integer"
+    },
+    "intake": {
+      "additionalProperties": true,
+      "title": "Intake",
+      "type": "object"
+    },
+    "clause_changed_in": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Clause Changed In",
+      "type": "object"
+    },
+    "amendments": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Amendments",
+      "type": "array"
+    },
+    "data_label": {
+      "default": "SYNTHETIC TENDER - fabricated tender, eligibility declarations, evidence and approvals for internal demonstration; official eligibility is not verified.",
+      "title": "Data Label",
+      "type": "string"
+    },
+    "recorded_by": {
+      "title": "Recorded By",
+      "type": "string"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "revision_sha256": {
+      "title": "Revision Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "tenant_id",
+    "project_id",
+    "tender_id",
+    "revision",
+    "intake",
+    "clause_changed_in",
+    "amendments",
+    "recorded_by",
+    "recorded_at",
+    "revision_sha256"
+  ],
+  "title": "N6TenderRevision",
+  "type": "object"
+}

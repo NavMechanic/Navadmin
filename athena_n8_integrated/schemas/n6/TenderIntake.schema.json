@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/TenderIntake",
+  "$defs": {
+    "RequiredDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "EMD_DECLARATION",
+            "PERFORMANCE_SECURITY_DECLARATION",
+            "TECHNICAL_COMPLIANCE_SHEET",
+            "PRICE_SCHEDULE",
+            "EXPERIENCE_CERTIFICATE",
+            "TURNOVER_DECLARATION",
+            "OEM_AUTHORIZATION",
+            "TEST_REPORT",
+            "OTHER"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mandatory": {
+          "default": true,
+          "title": "Mandatory",
+          "type": "boolean"
+        },
+        "linked_clauses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Linked Clauses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "doc_id",
+        "title",
+        "kind"
+      ],
+      "title": "RequiredDocument",
+      "type": "object"
+    },
+    "TenderClause": {
+      "additionalProperties": false,
+      "description": "One tender clause: mandatory or preferred, owned by a named internal reviewer.",
+      "properties": {
+        "clause_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "ELIGIBILITY",
+            "TECHNICAL",
+            "COMMERCIAL",
+            "LEGAL",
+            "DELIVERY"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "requirement": {
+          "enum": [
+            "MANDATORY",
+            "PREFERRED"
+          ],
+          "title": "Requirement",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Text",
+          "type": "string"
+        },
+        "reviewer_owner": {
+          "description": "principal id who verifies the claimed evidence",
+          "minLength": 2,
+          "title": "Reviewer Owner",
+          "type": "string"
+        },
+        "evidence_required": {
+          "description": "required document ids for this clause",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Required",
+          "type": "array"
+        },
+        "upstream_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "N0 artifact ID@REV, optionally #REQ-ID for an N2 PRD requirement",
+          "title": "Upstream Ref"
+        }
+      },
+      "required": [
+        "clause_id",
+        "category",
+        "requirement",
+        "text",
+        "reviewer_owner"
+      ],
+      "title": "TenderClause",
+      "type": "object"
+    },
+    "TenderSource": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "description": "N0 source (data_origin SYNTHETIC, permitted COMMERCIAL)",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "document_sha256": {
+          "description": "SHA-256 of the synthetic tender document",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Document Sha256",
+          "type": "string"
+        },
+        "portal_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "free-text label only; never dereferenced",
+          "title": "Portal Reference"
+        },
+        "portal_connection": {
+          "const": "NONE",
+          "default": "NONE",
+          "title": "Portal Connection",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "document_sha256"
+      ],
+      "title": "TenderSource",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "tender_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Tender Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+    },
+    "buyer_ref": {
+      "description": "pseudonymous synthetic buyer reference",
+      "minLength": 2,
+      "title": "Buyer Ref",
+      "type": "string"
+    },
+    "data_origin": {
+      "const": "SYNTHETIC",
+      "default": "SYNTHETIC",
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/TenderSource"
+    },
+    "opportunity_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "N1 opportunity: N0 artifact ID@REV",
+      "title": "Opportunity Ref"
+    },
+    "terms_id": {
+      "description": "the N6 customer terms this tender is priced on",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Terms Id",
+      "type": "string"
+    },
+    "quantity": {
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "currency": {
+      "default": "INR",
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "bid_due_at": {
+      "format": "date-time",
+      "title": "Bid Due At",
+      "type": "string"
+    },
+    "prep_buffer_days": {
+      "default": 3,
+      "description": "internal deadline = due − buffer",
+      "maximum": 90,
+      "minimum": 0,
+      "title": "Prep Buffer Days",
+      "type": "integer"
+    },
+    "performance_security_pct": {
+      "anyOf": [
+        {
+          "maximum": 30.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "5",
+      "title": "Performance Security Pct"
+    },
+    "emd_amount": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Emd Amount"
+    },
+    "clauses": {
+      "items": {
+        "$ref": "#/$defs/TenderClause"
+      },
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Clauses",
+      "type": "array"
+    },
+    "required_documents": {
+      "items": {
+        "$ref": "#/$defs/RequiredDocument"
+      },
+      "maxItems": 200,
+      "title": "Required Documents",
+      "type": "array"
+    }
+  },
+  "required": [
+    "tender_id",
+    "title",
+    "buyer_ref",
+    "source",
+    "terms_id",
+    "quantity",
+    "bid_due_at",
+    "clauses"
+  ],
+  "title": "TenderIntake",
+  "type": "object"
+}

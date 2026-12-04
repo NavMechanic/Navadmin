@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:LifecycleFeedbackPayload.v1",
+  "$defs": {
+    "LifecycleCaseRef": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "serial": {
+          "title": "Serial",
+          "type": "string"
+        },
+        "diagnostic_status": {
+          "enum": [
+            "REPORTED",
+            "UNDER_DIAGNOSIS",
+            "CONFIRMED",
+            "SIMULATED_CONFIRMED",
+            "NO_FAULT_FOUND"
+          ],
+          "title": "Diagnostic Status",
+          "type": "string"
+        },
+        "service_cost": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Service Cost"
+        }
+      },
+      "required": [
+        "case_id",
+        "serial",
+        "diagnostic_status",
+        "service_cost"
+      ],
+      "title": "LifecycleCaseRef",
+      "type": "object"
+    },
+    "LifecycleProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+          "title": "Proposal Id",
+          "type": "string"
+        },
+        "target_node": {
+          "enum": [
+            "N2",
+            "N3",
+            "N4",
+            "N5",
+            "N7"
+          ],
+          "title": "Target Node",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "REQUIREMENT_REVIEW",
+            "ENGINEERING_CHANGE_PROPOSAL",
+            "TEST_IMPROVEMENT",
+            "SUPPLIER_INVESTIGATION",
+            "WARRANTY_COST_REVIEW",
+            "CAPA"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 3,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "action": {
+          "const": "PROPOSE",
+          "default": "PROPOSE",
+          "title": "Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "proposal_id",
+        "target_node",
+        "kind",
+        "title",
+        "rationale"
+      ],
+      "title": "LifecycleProposal",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "N8 → one upstream node: reviewed, proposal-only recommendations with recomputable evidence.",
+  "properties": {
+    "feedback_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+      "title": "Feedback Id",
+      "type": "string"
+    },
+    "target": {
+      "enum": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N7"
+      ],
+      "title": "Target",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "cohort_ref": {
+      "title": "Cohort Ref",
+      "type": "string"
+    },
+    "bom_ref": {
+      "title": "Bom Ref",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "review_id": {
+      "title": "Review Id",
+      "type": "string"
+    },
+    "approved_by": {
+      "title": "Approved By",
+      "type": "string"
+    },
+    "prepared_by": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Prepared By",
+      "type": "array"
+    },
+    "state": {
+      "enum": [
+        "BLOCK",
+        "REWORK",
+        "READY_FOR_LIFECYCLE_REVIEW"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "data_origin": {
+      "enum": [
+        "SYNTHETIC",
+        "PRODUCTION"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "evidence_class": {
+      "enum": [
+        "SYNTHETIC_DEMONSTRATION",
+        "PRODUCTION_EVIDENCE"
+      ],
+      "title": "Evidence Class",
+      "type": "string"
+    },
+    "data_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data Label"
+    },
+    "proposal_only": {
+      "const": true,
+      "default": true,
+      "title": "Proposal Only",
+      "type": "boolean"
+    },
+    "auto_apply": {
+      "const": false,
+      "default": false,
+      "title": "Auto Apply",
+      "type": "boolean"
+    },
+    "engineering_qualification": {
+      "const": "NOT_ASSESSED",
+      "default": "NOT_ASSESSED",
+      "title": "Engineering Qualification",
+      "type": "string"
+    },
+    "proposal_scope": {
+      "title": "Proposal Scope",
+      "type": "string"
+    },
+    "population": {
+      "minimum": 1,
+      "title": "Population",
+      "type": "integer"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/LifecycleCaseRef"
+      },
+      "title": "Cases",
+      "type": "array"
+    },
+    "affected_units": {
+      "minimum": 0,
+      "title": "Affected Units",
+      "type": "integer"
+    },
+    "observed_proportion_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Observed Proportion Pct"
+    },
+    "service_cost_total": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Service Cost Total"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "warranty_allowance": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Warranty Allowance"
+    },
+    "allowance_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Allowance Ref"
+    },
+    "cost_to_allowance_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cost To Allowance Pct"
+    },
+    "proposals": {
+      "items": {
+        "$ref": "#/$defs/LifecycleProposal"
+      },
+      "minItems": 1,
+      "title": "Proposals",
+      "type": "array"
+    }
+  },
+  "required": [
+    "feedback_id",
+    "target",
+    "project_id",
+    "cohort_ref",
+    "bom_ref",
+    "assessment_id",
+    "assessment_sha256",
+    "review_id",
+    "approved_by",
+    "prepared_by",
+    "state",
+    "data_origin",
+    "evidence_class",
+    "proposal_scope",
+    "population",
+    "affected_units",
+    "observed_proportion_pct",
+    "service_cost_total",
+    "currency",
+    "proposals"
+  ],
+  "title": "LifecycleFeedbackPayload.v1",
+  "type": "object"
+}

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/N6TenderReview",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "tender_revision_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Tender Revision Sha256",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "APPROVED",
+        "REJECTED"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "reason": {
+      "minLength": 5,
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assessment_sha256",
+    "tender_revision_sha256",
+    "decision",
+    "reason"
+  ],
+  "title": "N6TenderReview",
+  "type": "object"
+}

@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_unit_genealogy",
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "revision"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "ComponentLot": {
+      "additionalProperties": false,
+      "description": "One component population fitted to a unit, traceable to its BOM line, MPN, lot and supplier.",
+      "properties": {
+        "line": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "N3 BOM line number",
+          "title": "Line"
+        },
+        "ref_des": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref Des"
+        },
+        "mpn": {
+          "minLength": 2,
+          "title": "Mpn",
+          "type": "string"
+        },
+        "manufacturer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Manufacturer"
+        },
+        "lot_code": {
+          "minLength": 1,
+          "title": "Lot Code",
+          "type": "string"
+        },
+        "date_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date Code"
+        },
+        "supplier_id": {
+          "minLength": 2,
+          "title": "Supplier Id",
+          "type": "string"
+        },
+        "quantity": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mpn",
+        "lot_code",
+        "supplier_id"
+      ],
+      "title": "ComponentLot",
+      "type": "object"
+    },
+    "ManufacturingRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "build_record_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Build Record Id",
+          "type": "string"
+        },
+        "ems_supplier_id": {
+          "minLength": 2,
+          "title": "Ems Supplier Id",
+          "type": "string"
+        },
+        "build_record_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Build Record Sha256",
+          "type": "string"
+        },
+        "station": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Station"
+        },
+        "built_at": {
+          "format": "date-time",
+          "title": "Built At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "build_record_id",
+        "ems_supplier_id",
+        "build_record_sha256",
+        "built_at"
+      ],
+      "title": "ManufacturingRecord",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "serial": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Serial",
+      "type": "string"
+    },
+    "build_lot": {
+      "minLength": 1,
+      "title": "Build Lot",
+      "type": "string"
+    },
+    "design_revision": {
+      "minLength": 1,
+      "title": "Design Revision",
+      "type": "string"
+    },
+    "manufacturing": {
+      "$ref": "#/$defs/ManufacturingRecord"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/ComponentLot"
+      },
+      "minItems": 1,
+      "title": "Components",
+      "type": "array"
+    },
+    "test_refs": {
+      "description": "N4 VERIFICATION_RELEASE artifacts",
+      "items": {
+        "$ref": "#/$defs/ArtifactRef"
+      },
+      "title": "Test Refs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "serial",
+    "build_lot",
+    "design_revision",
+    "manufacturing",
+    "components"
+  ],
+  "title": "UnitGenealogy",
+  "type": "object"
+}

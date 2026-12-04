@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_warranty_case",
+  "additionalProperties": false,
+  "properties": {
+    "case_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Case Id",
+      "type": "string"
+    },
+    "serial": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Serial",
+      "type": "string"
+    },
+    "claim_date": {
+      "format": "date",
+      "title": "Claim Date",
+      "type": "string"
+    },
+    "failure_label": {
+      "enum": [
+        "NO_OUTPUT",
+        "OUTPUT_VOLTAGE_OUT_OF_SPEC",
+        "OVERHEATING",
+        "INTERMITTENT_SHUTDOWN",
+        "AUDIBLE_NOISE",
+        "PHYSICAL_DAMAGE",
+        "OTHER"
+      ],
+      "title": "Failure Label",
+      "type": "string"
+    },
+    "symptom": {
+      "minLength": 3,
+      "title": "Symptom",
+      "type": "string"
+    },
+    "operating_hours": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Operating Hours"
+    },
+    "diagnostic_status": {
+      "enum": [
+        "REPORTED",
+        "UNDER_DIAGNOSIS",
+        "CONFIRMED",
+        "SIMULATED_CONFIRMED",
+        "NO_FAULT_FOUND"
+      ],
+      "title": "Diagnostic Status",
+      "type": "string"
+    },
+    "diagnostic_evidence": {
+      "description": "report ids / file SHA-256s",
+      "items": {
+        "type": "string"
+      },
+      "title": "Diagnostic Evidence",
+      "type": "array"
+    },
+    "service_cost": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Service Cost"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    }
+  },
+  "required": [
+    "case_id",
+    "serial",
+    "claim_date",
+    "failure_label",
+    "symptom",
+    "operating_hours",
+    "diagnostic_status",
+    "service_cost",
+    "currency"
+  ],
+  "title": "WarrantyCase",
+  "type": "object"
+}

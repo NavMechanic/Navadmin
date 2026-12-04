@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_ai_proposal",
+  "additionalProperties": false,
+  "properties": {
+    "proposal_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "target_node": {
+      "maxLength": 8,
+      "title": "Target Node",
+      "type": "string"
+    },
+    "kind": {
+      "maxLength": 64,
+      "title": "Kind",
+      "type": "string"
+    },
+    "hypothesis": {
+      "maxLength": 2000,
+      "minLength": 3,
+      "title": "Hypothesis",
+      "type": "string"
+    },
+    "cited_evidence": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 100,
+      "title": "Cited Evidence",
+      "type": "array"
+    },
+    "recommended_action": {
+      "maxLength": 2000,
+      "minLength": 3,
+      "title": "Recommended Action",
+      "type": "string"
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confidence"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "target_node",
+    "kind",
+    "hypothesis",
+    "recommended_action"
+  ],
+  "title": "AIProposal",
+  "type": "object"
+}

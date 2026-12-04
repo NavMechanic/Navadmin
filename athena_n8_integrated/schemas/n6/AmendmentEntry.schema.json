@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/AmendmentEntry",
+  "$defs": {
+    "AmendmentChange": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "ADD_CLAUSE",
+            "MODIFY_CLAUSE",
+            "REMOVE_CLAUSE",
+            "ADD_DOCUMENT",
+            "REMOVE_DOCUMENT",
+            "EXTEND_DEADLINE",
+            "CHANGE_SECURITY"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "clause": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TenderClause"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "clause_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clause Id"
+        },
+        "document": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RequiredDocument"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "doc_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc Id"
+        },
+        "bid_due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bid Due At"
+        },
+        "performance_security_pct": {
+          "anyOf": [
+            {
+              "maximum": 30.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Performance Security Pct"
+        },
+        "emd_amount": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Emd Amount"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "title": "AmendmentChange",
+      "type": "object"
+    },
+    "RequiredDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 3,
+          "title": "Title",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "EMD_DECLARATION",
+            "PERFORMANCE_SECURITY_DECLARATION",
+            "TECHNICAL_COMPLIANCE_SHEET",
+            "PRICE_SCHEDULE",
+            "EXPERIENCE_CERTIFICATE",
+            "TURNOVER_DECLARATION",
+            "OEM_AUTHORIZATION",
+            "TEST_REPORT",
+            "OTHER"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mandatory": {
+          "default": true,
+          "title": "Mandatory",
+          "type": "boolean"
+        },
+        "linked_clauses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Linked Clauses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "doc_id",
+        "title",
+        "kind"
+      ],
+      "title": "RequiredDocument",
+      "type": "object"
+    },
+    "TenderClause": {
+      "additionalProperties": false,
+      "description": "One tender clause: mandatory or preferred, owned by a named internal reviewer.",
+      "properties": {
+        "clause_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "ELIGIBILITY",
+            "TECHNICAL",
+            "COMMERCIAL",
+            "LEGAL",
+            "DELIVERY"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "requirement": {
+          "enum": [
+            "MANDATORY",
+            "PREFERRED"
+          ],
+          "title": "Requirement",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Text",
+          "type": "string"
+        },
+        "reviewer_owner": {
+          "description": "principal id who verifies the claimed evidence",
+          "minLength": 2,
+          "title": "Reviewer Owner",
+          "type": "string"
+        },
+        "evidence_required": {
+          "description": "required document ids for this clause",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Required",
+          "type": "array"
+        },
+        "upstream_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "N0 artifact ID@REV, optionally #REQ-ID for an N2 PRD requirement",
+          "title": "Upstream Ref"
+        }
+      },
+      "required": [
+        "clause_id",
+        "category",
+        "requirement",
+        "text",
+        "reviewer_owner"
+      ],
+      "title": "TenderClause",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A numbered corrigendum against an exact tender revision (``base_revision_sha256``).",
+  "properties": {
+    "amendment_no": {
+      "minimum": 1,
+      "title": "Amendment No",
+      "type": "integer"
+    },
+    "base_revision_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Base Revision Sha256",
+      "type": "string"
+    },
+    "issued_at": {
+      "format": "date-time",
+      "title": "Issued At",
+      "type": "string"
+    },
+    "summary": {
+      "minLength": 3,
+      "title": "Summary",
+      "type": "string"
+    },
+    "source_document_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Document Sha256",
+      "type": "string"
+    },
+    "changes": {
+      "items": {
+        "$ref": "#/$defs/AmendmentChange"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Changes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "amendment_no",
+    "base_revision_sha256",
+    "issued_at",
+    "summary",
+    "source_document_sha256",
+    "changes"
+  ],
+  "title": "AmendmentEntry",
+  "type": "object"
+}

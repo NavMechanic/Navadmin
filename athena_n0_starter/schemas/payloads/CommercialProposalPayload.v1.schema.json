@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:n0:schema:CommercialProposalPayload.v1",
+  "$defs": {
+    "ManifestEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sha256"
+      ],
+      "title": "ManifestEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "N6 v2 internal bid-package manifest: reviewed, SHA-256-linked, nonbinding; routed nowhere.",
+  "properties": {
+    "proposal_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+      "title": "Proposal Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "tender_id": {
+      "title": "Tender Id",
+      "type": "string"
+    },
+    "tender_revision": {
+      "minimum": 0,
+      "title": "Tender Revision",
+      "type": "integer"
+    },
+    "tender_revision_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Tender Revision Sha256",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "review_id": {
+      "title": "Review Id",
+      "type": "string"
+    },
+    "approved_by": {
+      "title": "Approved By",
+      "type": "string"
+    },
+    "prepared_by": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Prepared By",
+      "type": "array"
+    },
+    "bid_recommendation": {
+      "enum": [
+        "NO_BID",
+        "REWORK",
+        "BID_CANDIDATE_FOR_INTERNAL_REVIEW"
+      ],
+      "title": "Bid Recommendation",
+      "type": "string"
+    },
+    "data_origin": {
+      "const": "SYNTHETIC",
+      "default": "SYNTHETIC",
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "data_label": {
+      "title": "Data Label",
+      "type": "string"
+    },
+    "binding": {
+      "const": false,
+      "default": false,
+      "title": "Binding",
+      "type": "boolean"
+    },
+    "external_submission": {
+      "const": "NOT_PERFORMED",
+      "default": "NOT_PERFORMED",
+      "title": "External Submission",
+      "type": "string"
+    },
+    "proposal_scope": {
+      "title": "Proposal Scope",
+      "type": "string"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "unit_price": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Unit Price"
+    },
+    "quantity": {
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "revenue": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Revenue"
+    },
+    "project_cost": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Project Cost"
+    },
+    "cost_basis_ref": {
+      "title": "Cost Basis Ref",
+      "type": "string"
+    },
+    "contribution_margin_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Contribution Margin Pct"
+    },
+    "min_margin_policy_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Min Margin Policy Pct"
+    },
+    "performance_security_pct": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Performance Security Pct"
+    },
+    "emd_amount": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Emd Amount"
+    },
+    "security_exposure": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Security Exposure"
+    },
+    "cash_min_balance": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Cash Min Balance"
+    },
+    "cash_buffer": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Cash Buffer"
+    },
+    "cash_headroom": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Cash Headroom"
+    },
+    "mandatory_clauses": {
+      "minimum": 0,
+      "title": "Mandatory Clauses",
+      "type": "integer"
+    },
+    "mandatory_verified": {
+      "minimum": 0,
+      "title": "Mandatory Verified",
+      "type": "integer"
+    },
+    "required_documents": {
+      "minimum": 0,
+      "title": "Required Documents",
+      "type": "integer"
+    },
+    "documents_prepared": {
+      "minimum": 0,
+      "title": "Documents Prepared",
+      "type": "integer"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/ManifestEntry"
+      },
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    }
+  },
+  "required": [
+    "proposal_id",
+    "project_id",
+    "tender_id",
+    "tender_revision",
+    "tender_revision_sha256",
+    "assessment_id",
+    "assessment_sha256",
+    "review_id",
+    "approved_by",
+    "prepared_by",
+    "bid_recommendation",
+    "data_label",
+    "proposal_scope",
+    "currency",
+    "unit_price",
+    "quantity",
+    "revenue",
+    "project_cost",
+    "cost_basis_ref",
+    "contribution_margin_pct",
+    "min_margin_policy_pct",
+    "performance_security_pct",
+    "emd_amount",
+    "security_exposure",
+    "cash_min_balance",
+    "cash_buffer",
+    "cash_headroom",
+    "mandatory_clauses",
+    "mandatory_verified",
+    "required_documents",
+    "documents_prepared",
+    "entries"
+  ],
+  "title": "CommercialProposalPayload.v1",
+  "type": "object"
+}

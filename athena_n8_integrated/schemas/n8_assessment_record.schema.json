@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_assessment_record",
+  "$defs": {
+    "N8Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "BLOCK",
+            "REWORK",
+            "INFO"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "N8.1",
+            "N8.2",
+            "N8.3",
+            "N8.4",
+            "N8.5",
+            "N8.6"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "code",
+        "outcome",
+        "stage",
+        "message"
+      ],
+      "title": "N8Finding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "cohort_id": {
+      "title": "Cohort Id",
+      "type": "string"
+    },
+    "pinned": {
+      "additionalProperties": true,
+      "title": "Pinned",
+      "type": "object"
+    },
+    "state": {
+      "enum": [
+        "BLOCK",
+        "REWORK",
+        "READY_FOR_LIFECYCLE_REVIEW"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "genealogy": {
+      "additionalProperties": true,
+      "title": "Genealogy",
+      "type": "object"
+    },
+    "telemetry": {
+      "additionalProperties": true,
+      "title": "Telemetry",
+      "type": "object"
+    },
+    "warranty": {
+      "additionalProperties": true,
+      "title": "Warranty",
+      "type": "object"
+    },
+    "cohort_analysis": {
+      "additionalProperties": true,
+      "title": "Cohort Analysis",
+      "type": "object"
+    },
+    "n7_context": {
+      "additionalProperties": true,
+      "title": "N7 Context",
+      "type": "object"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/N8Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "proposals": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Proposals",
+      "type": "array"
+    },
+    "data_origin": {
+      "enum": [
+        "SYNTHETIC",
+        "PRODUCTION"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "data_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Data Label"
+    },
+    "engineering_qualification": {
+      "const": "NOT_ASSESSED",
+      "default": "NOT_ASSESSED",
+      "title": "Engineering Qualification",
+      "type": "string"
+    },
+    "gateway_note": {
+      "default": "N0 gateway PASS means the data met N0's quality and policy rules. It is not engineering qualification, field reliability validation or a failure-rate estimate.",
+      "title": "Gateway Note",
+      "type": "string"
+    },
+    "proposal_scope": {
+      "default": "PROPOSAL ONLY - lifecycle feedback for upstream review. Not an engineering change, test change, supplier action or budget change; nothing is applied automatically. N0 gateway admission is a data-quality decision, not engineering qualification or field reliability validation.",
+      "title": "Proposal Scope",
+      "type": "string"
+    },
+    "engine_version": {
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "created_by": {
+      "title": "Created By",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "assessment_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assessment Sha256"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "tenant_id",
+    "project_id",
+    "cohort_id",
+    "pinned",
+    "state",
+    "genealogy",
+    "telemetry",
+    "warranty",
+    "cohort_analysis",
+    "n7_context",
+    "findings",
+    "proposals",
+    "data_origin",
+    "data_label",
+    "engine_version",
+    "created_by",
+    "created_at"
+  ],
+  "title": "N8AssessmentRecord",
+  "type": "object"
+}

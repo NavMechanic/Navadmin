@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6_commercial_terms",
+  "$defs": {
+    "ReceiptMilestone": {
+      "additionalProperties": false,
+      "properties": {
+        "movement_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Movement Id",
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "milestone": {
+          "description": "e.g. ADVANCE, ON_DELIVERY, NET_45",
+          "minLength": 2,
+          "title": "Milestone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "movement_id",
+        "date",
+        "amount",
+        "milestone"
+      ],
+      "title": "ReceiptMilestone",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "terms_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Terms Id",
+      "type": "string"
+    },
+    "project_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "prd_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Prd Id",
+      "type": "string"
+    },
+    "customer_ref": {
+      "description": "pseudonymous customer reference, never PII",
+      "minLength": 2,
+      "title": "Customer Ref",
+      "type": "string"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "unit_price": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Unit Price"
+    },
+    "quantity": {
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "payment_terms": {
+      "description": "human-readable, e.g. 30% advance, 70% net 45",
+      "minLength": 3,
+      "title": "Payment Terms",
+      "type": "string"
+    },
+    "receipts": {
+      "items": {
+        "$ref": "#/$defs/ReceiptMilestone"
+      },
+      "minItems": 1,
+      "title": "Receipts",
+      "type": "array"
+    },
+    "synthetic": {
+      "default": false,
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "terms_id",
+    "project_id",
+    "prd_id",
+    "customer_ref",
+    "currency",
+    "unit_price",
+    "quantity",
+    "payment_terms",
+    "receipts"
+  ],
+  "title": "N6CommercialTerms",
+  "type": "object"
+}

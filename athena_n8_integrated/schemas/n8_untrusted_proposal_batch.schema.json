@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_untrusted_proposal_batch",
+  "$defs": {
+    "AIProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "proposal_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Proposal Id",
+          "type": "string"
+        },
+        "target_node": {
+          "maxLength": 8,
+          "title": "Target Node",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 64,
+          "title": "Kind",
+          "type": "string"
+        },
+        "hypothesis": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Hypothesis",
+          "type": "string"
+        },
+        "cited_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Cited Evidence",
+          "type": "array"
+        },
+        "recommended_action": {
+          "maxLength": 2000,
+          "minLength": 3,
+          "title": "Recommended Action",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "proposal_id",
+        "target_node",
+        "kind",
+        "hypothesis",
+        "recommended_action"
+      ],
+      "title": "AIProposal",
+      "type": "object"
+    },
+    "ProposalGenerator": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "LLM",
+            "SLM",
+            "RULE_ENGINE",
+            "HUMAN_DRAFT",
+            "UNKNOWN"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "prompt_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Sha256"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ProposalGenerator",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "generator": {
+      "$ref": "#/$defs/ProposalGenerator"
+    },
+    "assessment_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assessment Sha256"
+    },
+    "proposals": {
+      "items": {
+        "$ref": "#/$defs/AIProposal"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Proposals",
+      "type": "array"
+    }
+  },
+  "required": [
+    "batch_id",
+    "generator",
+    "proposals"
+  ],
+  "title": "UntrustedProposalBatch",
+  "type": "object"
+}

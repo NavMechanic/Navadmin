@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_telemetry_observation",
+  "additionalProperties": false,
+  "properties": {
+    "observation_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Observation Id",
+      "type": "string"
+    },
+    "serial": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Serial",
+      "type": "string"
+    },
+    "sensor_id": {
+      "minLength": 1,
+      "title": "Sensor Id",
+      "type": "string"
+    },
+    "quantity": {
+      "pattern": "^[a-z][a-z0-9_]{1,79}$",
+      "title": "Quantity",
+      "type": "string"
+    },
+    "value": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Value"
+    },
+    "unit": {
+      "minLength": 1,
+      "title": "Unit",
+      "type": "string"
+    },
+    "timestamp": {
+      "format": "date-time",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "operating_hours": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Operating Hours"
+    }
+  },
+  "required": [
+    "observation_id",
+    "serial",
+    "sensor_id",
+    "quantity",
+    "value",
+    "unit",
+    "timestamp"
+  ],
+  "title": "TelemetryObservation",
+  "type": "object"
+}

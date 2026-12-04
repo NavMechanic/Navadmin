@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_assessment",
+  "$defs": {
+    "N7Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "BLOCK",
+            "REWORK",
+            "INFO"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "N7.1",
+            "N7.2",
+            "N7.3",
+            "N7.4",
+            "N7.5"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "outcome",
+        "stage",
+        "message"
+      ],
+      "title": "N7Finding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "N7Assessment.v1",
+      "default": "N7Assessment.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "case_ref": {
+      "title": "Case Ref",
+      "type": "string"
+    },
+    "case_sha256": {
+      "title": "Case Sha256",
+      "type": "string"
+    },
+    "pinned": {
+      "additionalProperties": true,
+      "title": "Pinned",
+      "type": "object"
+    },
+    "state": {
+      "enum": [
+        "BLOCK",
+        "REWORK",
+        "INTERNAL_FINANCE_DRAFT_READY"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "cost": {
+      "additionalProperties": true,
+      "title": "Cost",
+      "type": "object"
+    },
+    "cash": {
+      "additionalProperties": true,
+      "title": "Cash",
+      "type": "object"
+    },
+    "stress": {
+      "additionalProperties": true,
+      "title": "Stress",
+      "type": "object"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/N7Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "synthetic_draft": {
+      "title": "Synthetic Draft",
+      "type": "boolean"
+    },
+    "nonbinding_scope": {
+      "default": "INTERNAL FINANCE DRAFT - NONBINDING: deterministic costing, margin and simulated working-capital analysis for N6 commercial review. Not a quotation, bid, purchase commitment, accounting entry, tax / GST determination or bank-confirmed funding statement.",
+      "title": "Nonbinding Scope",
+      "type": "string"
+    },
+    "funding_label": {
+      "default": "SIMULATED FUNDING: opening cash and the minimum cash buffer are planning assumptions, not bank-confirmed balances.",
+      "title": "Funding Label",
+      "type": "string"
+    },
+    "engine_version": {
+      "title": "Engine Version",
+      "type": "string"
+    },
+    "created_by": {
+      "title": "Created By",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "assessment_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Assessment Sha256"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "tenant_id",
+    "project_id",
+    "case_id",
+    "case_ref",
+    "case_sha256",
+    "pinned",
+    "state",
+    "cost",
+    "cash",
+    "stress",
+    "findings",
+    "synthetic_draft",
+    "engine_version",
+    "created_by",
+    "created_at"
+  ],
+  "title": "N7Assessment",
+  "type": "object"
+}

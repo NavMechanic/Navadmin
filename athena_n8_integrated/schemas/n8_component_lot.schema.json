@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_component_lot",
+  "additionalProperties": false,
+  "description": "One component population fitted to a unit, traceable to its BOM line, MPN, lot and supplier.",
+  "properties": {
+    "line": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "N3 BOM line number",
+      "title": "Line"
+    },
+    "ref_des": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ref Des"
+    },
+    "mpn": {
+      "minLength": 2,
+      "title": "Mpn",
+      "type": "string"
+    },
+    "manufacturer": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manufacturer"
+    },
+    "lot_code": {
+      "minLength": 1,
+      "title": "Lot Code",
+      "type": "string"
+    },
+    "date_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Date Code"
+    },
+    "supplier_id": {
+      "minLength": 2,
+      "title": "Supplier Id",
+      "type": "string"
+    },
+    "quantity": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "mpn",
+    "lot_code",
+    "supplier_id"
+  ],
+  "title": "ComponentLot",
+  "type": "object"
+}

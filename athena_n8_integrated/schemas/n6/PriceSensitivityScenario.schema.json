@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/PriceSensitivityScenario",
+  "additionalProperties": false,
+  "properties": {
+    "scenario_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "label": {
+      "minLength": 2,
+      "title": "Label",
+      "type": "string"
+    },
+    "price_discount_pct": {
+      "anyOf": [
+        {
+          "maximum": 90.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Price Discount Pct"
+    },
+    "cost_increase_pct": {
+      "anyOf": [
+        {
+          "maximum": 200.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Cost Increase Pct"
+    },
+    "additional_security_pct": {
+      "anyOf": [
+        {
+          "maximum": 50.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "description": "extra performance security, percentage points",
+      "title": "Additional Security Pct"
+    }
+  },
+  "required": [
+    "scenario_id",
+    "label"
+  ],
+  "title": "PriceSensitivityScenario",
+  "type": "object"
+}

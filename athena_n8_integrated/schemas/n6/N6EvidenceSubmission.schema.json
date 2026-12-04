@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/N6EvidenceSubmission",
+  "$defs": {
+    "ClauseCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "clause_id": {
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "note": {
+          "minLength": 3,
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause_id",
+        "verified",
+        "note"
+      ],
+      "title": "ClauseCheck",
+      "type": "object"
+    },
+    "ClauseClaim": {
+      "additionalProperties": false,
+      "properties": {
+        "clause_id": {
+          "title": "Clause Id",
+          "type": "string"
+        },
+        "position": {
+          "enum": [
+            "COMPLIES",
+            "PARTIAL",
+            "DOES_NOT_COMPLY"
+          ],
+          "title": "Position",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "description": "N0 artifact ID@REV or DOC:<doc_id>",
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "declaration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "synthetic eligibility declaration text",
+          "title": "Declaration"
+        },
+        "synthetic": {
+          "const": true,
+          "default": true,
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "clause_id",
+        "position"
+      ],
+      "title": "ClauseClaim",
+      "type": "object"
+    },
+    "DocumentStatusUpdate": {
+      "additionalProperties": false,
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PREPARED",
+            "PENDING",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "file_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File Sha256"
+        },
+        "synthetic": {
+          "const": true,
+          "default": true,
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "doc_id",
+        "status"
+      ],
+      "title": "DocumentStatusUpdate",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "tender_revision_sha256": {
+      "description": "hash lock: the current tender revision",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Tender Revision Sha256",
+      "type": "string"
+    },
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/ClauseClaim"
+      },
+      "title": "Claims",
+      "type": "array"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/ClauseCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "documents": {
+      "items": {
+        "$ref": "#/$defs/DocumentStatusUpdate"
+      },
+      "title": "Documents",
+      "type": "array"
+    }
+  },
+  "required": [
+    "tender_revision_sha256"
+  ],
+  "title": "N6EvidenceSubmission",
+  "type": "object"
+}
