@@ -38,10 +38,12 @@ ArtifactType = Literal["RFQ", "DATASHEET", "EDA_PACKAGE", "SUPPLIER_QUOTE", "TES
                        # sourcing thread (N5 → N6 / N7)
                        "SOURCING_HANDOFF",
                        # finance thread (N7 → N6)
-                       "FINANCE_DOSSIER"]
+                       "FINANCE_DOSSIER",
+                       # lifecycle thread (field / vendor files → N8; N8 → N2 / N3 / N4 / N5 / N7 proposals)
+                       "TELEMETRY_BATCH", "LIFECYCLE_FEEDBACK"]
 ProcessingPurpose = Literal[
     "RFQ_ANALYSIS", "PRODUCT_DEFINITION", "DESIGN_ENGINEERING", "VERIFICATION", "SOURCING", "COMMERCIAL",
-    "FINANCE", "LIFECYCLE", "MARKET_INTELLIGENCE", "EVALUATION",
+    "FINANCE", "LIFECYCLE", "MARKET_INTELLIGENCE", "EVALUATION", "CLOSED_LOOP_FEEDBACK",
     # capability grants (checked before the corresponding action, never a business purpose by themselves)
     "LLM_EXTRACTION", "VENDOR_TRANSMISSION", "MODEL_TRAINING", "PERSONAL_DATA_PROCESSING"]
 CAPABILITY_GRANTS = ("LLM_EXTRACTION", "VENDOR_TRANSMISSION", "MODEL_TRAINING", "PERSONAL_DATA_PROCESSING")
@@ -882,6 +884,104 @@ class FinanceDossierPayload(_Strict):
     synthetic_draft: bool = False
 
 
+# ----------------------------------------------------------------------------------------------
+# lifecycle thread (N8): telemetry quality gate and proposal-only closed-loop feedback
+# ----------------------------------------------------------------------------------------------
+PROPOSAL_ONLY_LABEL = ("PROPOSAL ONLY - lifecycle feedback for upstream review. Not an engineering change, test change, "
+                       "supplier action or budget change; nothing is applied automatically. N0 gateway admission is a "
+                       "data-quality decision, not engineering qualification or field reliability validation.")
+SYNTHETIC_LIFECYCLE_LABEL = ("SYNTHETIC DEMONSTRATION DATA - fabricated arithmetic for a demonstration cohort; not a "
+                             "measured failure rate, reliability prediction or production evidence.")
+DataOrigin = Literal["SYNTHETIC", "PRODUCTION"]
+LifecycleState = Literal["BLOCK", "REWORK", "READY_FOR_LIFECYCLE_REVIEW"]
+DiagnosticStatus = Literal["REPORTED", "UNDER_DIAGNOSIS", "CONFIRMED", "SIMULATED_CONFIRMED", "NO_FAULT_FOUND"]
+FeedbackTarget = Literal["N2", "N3", "N4", "N5", "N7"]
+ProposalKind = Literal["REQUIREMENT_REVIEW", "ENGINEERING_CHANGE_PROPOSAL", "TEST_IMPROVEMENT",
+                       "SUPPLIER_INVESTIGATION", "WARRANTY_COST_REVIEW", "CAPA"]
+
+
+class TelemetryProvenance(_Strict):
+    collector_id: str = Field(min_length=2, description="data logger / service tool / test-station identity")
+    gateway_id: Optional[str] = None
+    firmware: Optional[str] = None
+    source_file_sha256: str = Field(pattern=_SHA, description="SHA-256 of the imported vendor file")
+
+
+class TelemetryReading(_Strict):
+    observation_id: str = Field(pattern=_ID)
+    serial: str = Field(pattern=_ID)
+    sensor_id: str = Field(min_length=1)
+    quantity: str = Field(pattern=_PARAM, description="snake_case with a unit suffix, e.g. output_voltage_v")
+    value: Decimal
+    unit: str
+    timestamp: datetime
+
+
+class TelemetryBatchPayload(_Strict):
+    """Imported telemetry for one N8 cohort, checked by N0 before N8 may use it (no live streams)."""
+    model_config = ConfigDict(extra="forbid", title="TelemetryBatchPayload.v1")
+    batch_id: str = Field(pattern=_ID)
+    project_id: str
+    cohort_ref: str
+    data_origin: DataOrigin
+    transport: Literal["FILE_IMPORT", "MQTT", "OPC_UA", "MES_STREAM"] = "FILE_IMPORT"
+    provenance: TelemetryProvenance
+    received_at: datetime
+    cohort_serials: list[str] = Field(min_length=1)
+    observations: list[TelemetryReading] = Field(min_length=1)
+    data_label: Optional[str] = None
+
+
+class LifecycleCaseRef(_Strict):
+    case_id: str
+    serial: str
+    diagnostic_status: DiagnosticStatus
+    service_cost: Decimal = Field(ge=0)
+
+
+class LifecycleProposal(_Strict):
+    proposal_id: str = Field(pattern=_ID)
+    target_node: FeedbackTarget
+    kind: ProposalKind
+    title: str = Field(min_length=3)
+    rationale: str = Field(min_length=3)
+    evidence_refs: list[str] = Field(default_factory=list)
+    action: Literal["PROPOSE"] = "PROPOSE"
+
+
+class LifecycleFeedbackPayload(_Strict):
+    """N8 → one upstream node: reviewed, proposal-only recommendations with recomputable evidence."""
+    model_config = ConfigDict(extra="forbid", title="LifecycleFeedbackPayload.v1")
+    feedback_id: str = Field(pattern=_ID)
+    target: FeedbackTarget
+    project_id: str
+    cohort_ref: str
+    bom_ref: str
+    assessment_id: str
+    assessment_sha256: str = Field(pattern=_SHA)
+    review_id: str
+    approved_by: str
+    prepared_by: list[str] = Field(min_length=1)
+    state: LifecycleState
+    data_origin: DataOrigin
+    evidence_class: Literal["SYNTHETIC_DEMONSTRATION", "PRODUCTION_EVIDENCE"]
+    data_label: Optional[str] = None
+    proposal_only: Literal[True] = True
+    auto_apply: Literal[False] = False
+    engineering_qualification: Literal["NOT_ASSESSED"] = "NOT_ASSESSED"
+    proposal_scope: str
+    population: int = Field(ge=1)
+    cases: list[LifecycleCaseRef] = Field(default_factory=list)
+    affected_units: int = Field(ge=0)
+    observed_proportion_pct: Decimal
+    service_cost_total: Decimal = Field(ge=0)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    warranty_allowance: Optional[Decimal] = Field(default=None, ge=0)
+    allowance_ref: Optional[str] = None
+    cost_to_allowance_pct: Optional[Decimal] = None
+    proposals: list[LifecycleProposal] = Field(min_length=1)
+
+
 PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "RFQ": RFQPayload, "DATASHEET": DatasheetPayload, "EDA_PACKAGE": EDAPackagePayload,
     "SUPPLIER_QUOTE": SupplierQuotePayload, "TEST_MEASUREMENT": TestMeasurementPayload,
@@ -891,6 +991,7 @@ PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "PRD": PRDPayload, "DESIGN_RELEASE": DesignReleasePayload, "BOM_RELEASE": BomReleasePayload,
     "VERIFICATION_RELEASE": VerificationReleasePayload, "SOURCING_HANDOFF": SourcingHandoffPayload,
     "FINANCE_DOSSIER": FinanceDossierPayload,
+    "TELEMETRY_BATCH": TelemetryBatchPayload, "LIFECYCLE_FEEDBACK": LifecycleFeedbackPayload,
 }
 REQUIREMENT_LISTS = {"RFQ": "requirements", "DATASHEET": "requirements", "TEST_MEASUREMENT": "measurements",
                      "TELEMETRY": "readings", "MODEL_OUTPUT": "requirements", "PRD": "requirements"}

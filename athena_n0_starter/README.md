@@ -178,6 +178,20 @@ Errors are `{"detail": {"code": ..., "message": ...}}`. Refusals are audited as 
 
   Explicitly synthetic dossiers pass at CONCEPT stage (never PROTOTYPE or later) and stay simulated;
   no FINANCE_DOSSIER can be routed to procurement or a bid release.
+- the lifecycle types for N8:
+  - `TELEMETRY_BATCH` is the telemetry quality gate for file imports (`N0-TEL-001..007`):
+    - REWORK for unknown or dimension-inconsistent units (exact Decimal conversion through
+      `to_canonical`), naive or post-receipt timestamps, and duplicate observation ids or duplicate
+      serial / sensor / instant readings;
+    - BLOCK for missing provenance (collector, file SHA-256), synthetic / production mislabelling,
+      serials outside the pinned cohort, and live MQTT / OPC UA / MES transport.
+  - `LIFECYCLE_FEEDBACK` (purpose `CLOSED_LOOP_FEEDBACK`) routes only to the addressed node among N2 /
+    N3 / N4 / N5 / N7 (`N0-LCF-001..007`). It BLOCKs anything that is not proposal-only
+    (`auto_apply: false`), or that carries qualification, failure-rate, MTBF or RUL claims. It BLOCKs
+    synthetic evidence presented as production (and the reverse). It recomputes the affected-unit
+    count, the observed proportion, the service-cost total and the cost-to-allowance ratio with the
+    shared helpers. It requires a READY state, separation of duties, evidenced proposals and a pinned
+    BOM_RELEASE.
 - `openapi.json`
 
 ```bash
@@ -252,6 +266,7 @@ python -m pytest -q
 | `tests/test_verification_artifacts.py` | guard-band cases incl. 24.48 ± 0.05 V vs 24.5 V → INDETERMINATE; VERIFICATION_RELEASE routes to N8 / N6 / N7 by purpose; every N0-VER block; synthetic-as-physical; attribute inspections; research-only reliability and licensed AP accepted; PRD hazard references; Parquet sniffing |
 | `tests/test_sourcing_artifacts.py` | Q_order ceiling / MOQ / pack cases; price-break selection; exact Decimal (₹142 + ₹102 = ₹244); MPN normalisation; SOURCING_HANDOFF routes to N6 / N7; every N0-PRC block; FX assumptions; DNP lines; source-rights revocation (listeners, release refusal, failing listener); EDI sniffing |
 | `tests/test_finance_artifacts.py` | revised cost / margin / P_min (rounded up) math; same-day cash netting and the opening-balance minimum; stress escalation, delay and added costs; FINANCE_DOSSIER routes only to N6; every N0-FIN block; recompute mismatches; synthetic drafts (CONCEPT passes, PROTOTYPE blocks) |
+| `tests/test_lifecycle_artifacts.py` | exact Decimal unit conversion (mV, °F, K); unique affected units, proportions, cost ratios, threshold deviations; TELEMETRY_BATCH routes to N8 and every N0-TEL rework / block; LIFECYCLE_FEEDBACK routes only to its target and every N0-LCF block, including recompute mismatches, claims and synthetic / production labelling |
 
 ## Not verified here
 

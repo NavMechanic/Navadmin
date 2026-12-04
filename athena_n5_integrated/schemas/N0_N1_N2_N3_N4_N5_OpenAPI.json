@@ -6010,7 +6010,9 @@
               "BOM_RELEASE",
               "VERIFICATION_RELEASE",
               "SOURCING_HANDOFF",
-              "FINANCE_DOSSIER"
+              "FINANCE_DOSSIER",
+              "TELEMETRY_BATCH",
+              "LIFECYCLE_FEEDBACK"
             ],
             "title": "Artifact Type"
           },
@@ -6032,6 +6034,7 @@
               "LIFECYCLE",
               "MARKET_INTELLIGENCE",
               "EVALUATION",
+              "CLOSED_LOOP_FEEDBACK",
               "LLM_EXTRACTION",
               "VENDOR_TRANSMISSION",
               "MODEL_TRAINING",
@@ -20549,6 +20552,7 @@
                 "LIFECYCLE",
                 "MARKET_INTELLIGENCE",
                 "EVALUATION",
+                "CLOSED_LOOP_FEEDBACK",
                 "LLM_EXTRACTION",
                 "VENDOR_TRANSMISSION",
                 "MODEL_TRAINING",
@@ -20694,6 +20698,7 @@
                 "LIFECYCLE",
                 "MARKET_INTELLIGENCE",
                 "EVALUATION",
+                "CLOSED_LOOP_FEEDBACK",
                 "LLM_EXTRACTION",
                 "VENDOR_TRANSMISSION",
                 "MODEL_TRAINING",

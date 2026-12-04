@@ -152,6 +152,21 @@ _CATALOG = [
     ("N0-FIN-009", "NONBINDING_SCOPE_MISSING", "BLOCK", "CLAIMS", "N0.5", "dossier not labelled as an internal, nonbinding finance draft with simulated funding"),
     ("N0-FIN-010", "BINDING_COMMITMENT_PROHIBITED", "BLOCK", "CLAIMS", "N0.5", "finance dossier presented as binding or routed beyond N6 commercial review"),
     ("N0-FIN-011", "FINANCE_INPUT_UNLOCKED", "BLOCK", "REVISION_CONTROL", "N0.5", "sourcing / BOM inputs are not the pinned, current N5 handoff"),
+    # lifecycle thread (N8): telemetry batches are gated before N8 uses them; feedback is proposal-only
+    ("N0-TEL-001", "TELEMETRY_UNIT_INVALID", "REWORK", "TELEMETRY", "N0.4", "telemetry unit unknown or inconsistent with the quantity's dimension"),
+    ("N0-TEL-002", "TELEMETRY_CLOCK_INVALID", "REWORK", "TELEMETRY", "N0.4", "telemetry timestamp without a time zone or later than the batch receipt time"),
+    ("N0-TEL-003", "TELEMETRY_DUPLICATE", "REWORK", "TELEMETRY", "N0.4", "duplicate observation id or duplicate serial / sensor / timestamp reading"),
+    ("N0-TEL-004", "TELEMETRY_PROVENANCE_MISSING", "BLOCK", "INTEGRITY", "N0.5", "telemetry without collector identity and source-file SHA-256"),
+    ("N0-TEL-005", "SYNTHETIC_TELEMETRY_MISLABELLED", "BLOCK", "SYNTHETIC", "N0.5", "synthetic telemetry not labelled synthetic, or production telemetry flagged synthetic"),
+    ("N0-TEL-006", "TELEMETRY_SERIAL_UNPINNED", "BLOCK", "REVISION_CONTROL", "N0.5", "a reading names a serial outside the pinned cohort"),
+    ("N0-TEL-007", "LIVE_INGESTION_PROHIBITED", "BLOCK", "AUTHORIZATION", "N0.5", "live MQTT / OPC UA / MES streaming is not an approved ingestion path"),
+    ("N0-LCF-001", "PROPOSAL_ONLY_REQUIRED", "BLOCK", "CLAIMS", "N0.5", "lifecycle feedback not labelled proposal-only, or marked for automatic application"),
+    ("N0-LCF-002", "QUALIFICATION_CLAIM_PROHIBITED", "BLOCK", "CLAIMS", "N0.5", "lifecycle feedback claims engineering qualification, failure rate, MTBF or RUL"),
+    ("N0-LCF-003", "SYNTHETIC_EVIDENCE_MISLABELLED", "BLOCK", "SYNTHETIC", "N0.5", "synthetic lifecycle evidence presented as production evidence (or the reverse)"),
+    ("N0-LCF-004", "LIFECYCLE_RECOMPUTE_MISMATCH", "BLOCK", "LIFECYCLE", "N0.5", "affected-unit count, proportion or cost comparison disagrees with N0's recomputation"),
+    ("N0-LCF-005", "LIFECYCLE_STATE_NOT_READY", "BLOCK", "LIFECYCLE", "N0.5", "only READY_FOR_LIFECYCLE_REVIEW assessments may produce feedback"),
+    ("N0-LCF-006", "PROPOSAL_EVIDENCE_MISSING", "BLOCK", "LIFECYCLE", "N0.5", "a proposal without evidence, or addressed to another node"),
+    ("N0-LCF-007", "LIFECYCLE_INPUT_UNLOCKED", "BLOCK", "REVISION_CONTROL", "N0.5", "the BOM reference is not a pinned, resolvable N3 BOM_RELEASE"),
     # N0.5 hard policy
     ("N0-SYN-001", "SYNTHETIC_AS_REAL", "BLOCK", "SYNTHETIC", "N0.5", "synthetic data presented as real"),
     ("N0-SYN-002", "SYNTHETIC_STAGE_GATE", "BLOCK", "SYNTHETIC", "N0.5", "synthetic data beyond CONCEPT stage"),
@@ -168,7 +183,7 @@ assert len(RULES) == len(_CATALOG)
 HARD_POLICY_CATEGORIES = {"AUTHORIZATION", "TENANT_ISOLATION", "RIGHTS", "IP_LICENSING", "CONFIDENTIALITY",
                           "INTEGRITY", "REVISION_CONTROL", "SYNTHETIC", "CALIBRATION", "SAFETY", "STAGE_GATE",
                           "SAM_INTEGRITY", "DESIGN_INTEGRITY", "METROLOGY", "VERIFICATION", "CLAIMS",
-                          "SOURCING", "FINANCE"}
+                          "SOURCING", "FINANCE", "LIFECYCLE"}
 _DIGEST = hashlib.sha256(json.dumps(_CATALOG).encode()).hexdigest()[:12]
 VALIDATOR_VERSION = f"n0-validator/1.0.0+rules.{_DIGEST}"
 
@@ -545,7 +560,8 @@ def missing_specs(artifact_type: str, payload: dict, reqs: list[Requirement]) ->
     return out
 
 
-_SIGNATURES = [("RFQ", {"rfq_id", "requirements"}), ("DATASHEET", {"part_number", "manufacturer"}),
+_SIGNATURES = [("TELEMETRY_BATCH", {"batch_id", "observations", "cohort_serials"}),   # before MARKET_BATCH
+               ("RFQ", {"rfq_id", "requirements"}), ("DATASHEET", {"part_number", "manufacturer"}),
                ("EDA_PACKAGE", {"design_id", "eda_tool"}), ("SUPPLIER_QUOTE", {"quote_id", "supplier_id"}),
                ("TEST_MEASUREMENT", {"test_id", "instruments"}), ("MARKET_FEED", {"feed_id", "series"}),
                ("FINANCE_RECORD", {"record_id", "period"}), ("TELEMETRY", {"device_id", "readings"}),
@@ -555,7 +571,8 @@ _SIGNATURES = [("RFQ", {"rfq_id", "requirements"}), ("DATASHEET", {"part_number"
                ("DESIGN_RELEASE", {"release_id", "scope", "files"}), ("BOM_RELEASE", {"release_id", "items"}),
                ("VERIFICATION_RELEASE", {"release_id", "verification_status", "traceability"}),
                ("SOURCING_HANDOFF", {"handoff_id", "lines", "indicative_scope"}),
-               ("FINANCE_DOSSIER", {"dossier_id", "revised_cost", "cash"})]
+               ("FINANCE_DOSSIER", {"dossier_id", "revised_cost", "cash"}),
+               ("LIFECYCLE_FEEDBACK", {"feedback_id", "proposals", "proposal_only"})]
 
 
 def classify(payload: dict) -> Optional[str]:
@@ -1166,6 +1183,162 @@ def finance_checks(artifact: Artifact, f: Findings, sourcing_payload: Optional[d
               "payload.material_baseline")
 
 
+# ----------------------------------------------------------------------------------------------
+# lifecycle math, shared by N8 (which computes) and N0 (which recomputes): exact Decimal unit
+# conversion, unique affected-unit counting and review-only proportions. These are arithmetic on
+# the records supplied, never failure rates, reliability predictions or remaining-useful-life.
+# ----------------------------------------------------------------------------------------------
+AFFECTED_STATUSES = ("CONFIRMED", "SIMULATED_CONFIRMED")
+_TEMPERATURE = {"degC": (Decimal(1), Decimal(0)), "°C": (Decimal(1), Decimal(0)),
+                "K": (Decimal(1), Decimal("-273.15")), "degF": (Decimal(5) / Decimal(9), Decimal(-32)),
+                "°F": (Decimal(5) / Decimal(9), Decimal(-32))}
+
+
+def to_canonical(value: Decimal, unit: str) -> tuple[Decimal, str, str]:
+    """Exact Decimal conversion to the registry's canonical unit: (value, canonical unit, dimension)."""
+    from .units import canonical_unit_name, lookup
+    u = lookup(unit)                                  # raises UnitError for unknown units
+    name = canonical_unit_name(unit)
+    if u.dimension == "temperature":
+        factor, shift = _TEMPERATURE[name]
+        return (Decimal(value) + shift) * factor, u.canonical, u.dimension
+    return Decimal(value) * Decimal(repr(u.factor)), u.canonical, u.dimension
+
+
+def unique_affected_units(cases: Iterable[Any]) -> int:
+    """Distinct serials with a CONFIRMED (production) or SIMULATED_CONFIRMED (synthetic) diagnosis."""
+    return len({_mv(c, "serial") for c in cases if _mv(c, "diagnostic_status") in AFFECTED_STATUSES})
+
+
+def observed_proportion_pct(affected: int, population: int) -> Decimal:
+    """affected / population × 100 to 4 decimals: a count ratio, not a failure rate."""
+    if population < 1:
+        raise ValueError("population must be ≥ 1")
+    return (Decimal(affected) / Decimal(population) * 100).quantize(PCT_QUANTUM, rounding=ROUND_HALF_UP)
+
+
+def cost_to_allowance_pct(total: Decimal, allowance: Decimal) -> Optional[Decimal]:
+    if allowance is None or Decimal(allowance) <= 0:
+        return None
+    return (Decimal(total) / Decimal(allowance) * 100).quantize(PCT_QUANTUM, rounding=ROUND_HALF_UP)
+
+
+def threshold_deviation(value: Decimal, low: Optional[Decimal], high: Optional[Decimal]) -> Optional[Decimal]:
+    """Signed distance outside [low, high] (negative below, positive above); None when inside."""
+    if low is not None and value < low:
+        return value - low
+    if high is not None and value > high:
+        return value - high
+    return None
+
+
+def telemetry_checks(artifact: Artifact, f: Findings) -> None:
+    """N0 telemetry quality gate for N8 batch imports (units, clocks, duplicates, provenance, synthetic)."""
+    if artifact.artifact_type != "TELEMETRY_BATCH":
+        return
+    from .models import SYNTHETIC_LIFECYCLE_LABEL
+    f.ran("telemetry_policy")
+    p = artifact.payload
+    if p.get("transport", "FILE_IMPORT") != "FILE_IMPORT":
+        f.add("LIVE_INGESTION_PROHIBITED", f"transport {p.get('transport')} is not an approved ingestion path",
+              "payload.transport")
+    prov = p.get("provenance") or {}
+    if not prov.get("collector_id") or not re.fullmatch(r"[0-9a-f]{64}", str(prov.get("source_file_sha256") or "")):
+        f.add("TELEMETRY_PROVENANCE_MISSING", "collector identity and source-file SHA-256 are required",
+              "payload.provenance")
+    synthetic = p.get("data_origin") == "SYNTHETIC"
+    if synthetic != bool(artifact.synthetic) or (synthetic and p.get("data_label") != SYNTHETIC_LIFECYCLE_LABEL):
+        f.add("SYNTHETIC_TELEMETRY_MISLABELLED", f"data_origin {p.get('data_origin')} with synthetic="
+                                                 f"{artifact.synthetic}", "payload.data_origin")
+    serials, received = set(p.get("cohort_serials") or []), _as_dt(p.get("received_at"))
+    seen_ids, seen_keys = set(), set()
+    for i, o in enumerate(x for x in p.get("observations") or [] if isinstance(x, dict)):
+        where = f"payload.observations[{i}]"
+        if o.get("serial") not in serials:
+            f.add("TELEMETRY_SERIAL_UNPINNED", f"{o.get('observation_id')}: serial {o.get('serial')} is not in the "
+                                               "cohort", where)
+        try:
+            _, _, dim = to_canonical(_dec(o.get("value")) or Decimal(0), str(o.get("unit")))
+            want = parameter_dimension(str(o.get("quantity") or ""))
+            if want is not None and dim != want:
+                f.add("TELEMETRY_UNIT_INVALID", f"{o.get('observation_id')}: {o.get('unit')} is {dim}, "
+                                                f"{o.get('quantity')} needs {want}", where)
+        except (UnitError, KeyError):
+            f.add("TELEMETRY_UNIT_INVALID", f"{o.get('observation_id')}: unit {o.get('unit')!r} is unknown", where)
+        ts = _as_dt(o.get("timestamp"))
+        if ts is None or ts.tzinfo is None or (received is not None and received.tzinfo is not None
+                                               and ts - received > timedelta(minutes=5)):
+            f.add("TELEMETRY_CLOCK_INVALID", f"{o.get('observation_id')}: timestamp {o.get('timestamp')} is naive "
+                                             "or after the batch was received", where)
+        key = (o.get("serial"), o.get("sensor_id"), ts)
+        if o.get("observation_id") in seen_ids or key in seen_keys:
+            f.add("TELEMETRY_DUPLICATE", f"{o.get('observation_id')}: duplicate reading", where)
+        seen_ids.add(o.get("observation_id"))
+        seen_keys.add(key)
+
+
+_CLAIM_KEYS = {"failure_rate", "failure_rate_pct", "mtbf", "mtbf_hours", "mttf", "rul", "rul_hours",
+               "remaining_useful_life", "reliability_prediction", "field_reliability", "qualification_status"}
+
+
+def lifecycle_checks(artifact: Artifact, f: Findings, bom_payload: Optional[dict]) -> None:
+    """N0 release policy for N8 → upstream feedback: proposal-only, recomputed, synthetic kept separate."""
+    if artifact.artifact_type != "LIFECYCLE_FEEDBACK":
+        return
+    from .models import PROPOSAL_ONLY_LABEL, SYNTHETIC_LIFECYCLE_LABEL
+    f.ran("lifecycle_feedback_policy")
+    p = artifact.payload
+    props = [x for x in p.get("proposals") or [] if isinstance(x, dict)]
+    cases = [x for x in p.get("cases") or [] if isinstance(x, dict)]
+    if p.get("proposal_only") is not True or p.get("auto_apply") is not False or \
+            p.get("proposal_scope") != PROPOSAL_ONLY_LABEL or any(x.get("action") != "PROPOSE" for x in props):
+        f.add("PROPOSAL_ONLY_REQUIRED", "feedback must be proposal-only, never applied automatically",
+              "payload.proposal_only")
+    if p.get("engineering_qualification") != "NOT_ASSESSED" or \
+            any(str(k).lower() in _CLAIM_KEYS for k, _ in _walk_keys(p)):
+        f.add("QUALIFICATION_CLAIM_PROHIBITED", "N8 feedback carries no qualification, failure-rate, MTBF or RUL "
+                                                "claim", "payload")
+    origin, statuses = p.get("data_origin"), {c.get("diagnostic_status") for c in cases}
+    synthetic = origin == "SYNTHETIC"
+    if synthetic != bool(artifact.synthetic) or \
+            (synthetic and (p.get("evidence_class") != "SYNTHETIC_DEMONSTRATION"
+                            or p.get("data_label") != SYNTHETIC_LIFECYCLE_LABEL or "CONFIRMED" in statuses)) or \
+            (not synthetic and (p.get("evidence_class") != "PRODUCTION_EVIDENCE" or "SIMULATED_CONFIRMED" in statuses)):
+        f.add("SYNTHETIC_EVIDENCE_MISLABELLED", f"data_origin {origin} / evidence_class {p.get('evidence_class')} / "
+                                                f"synthetic={artifact.synthetic}", "payload.evidence_class")
+    if p.get("state") != "READY_FOR_LIFECYCLE_REVIEW":
+        f.add("LIFECYCLE_STATE_NOT_READY", f"state is {p.get('state')}", "payload.state")
+    if not p.get("approved_by") or p.get("approved_by") in (p.get("prepared_by") or []):
+        f.add("SEPARATION_OF_DUTIES", "the lifecycle reviewer must be separate from every preparer",
+              "payload.approved_by")
+    problems = []
+    try:
+        affected = unique_affected_units(cases)
+        if p.get("affected_units") != affected:
+            problems.append(f"affected units {p.get('affected_units')} ≠ {affected} distinct confirmed serials")
+        if _dec(p.get("observed_proportion_pct")) != observed_proportion_pct(affected, int(p.get("population"))):
+            problems.append("observed proportion ≠ affected / population × 100")
+        total = sum((_dec(c.get("service_cost")) for c in cases), Decimal(0))
+        if _dec(p.get("service_cost_total")) != total:
+            problems.append(f"service cost total {p.get('service_cost_total')} ≠ {total}")
+        allowance = _dec(p.get("warranty_allowance"))
+        ratio = cost_to_allowance_pct(total, allowance) if allowance is not None else None
+        if _dec(p.get("cost_to_allowance_pct")) != ratio:
+            problems.append(f"cost-to-allowance {p.get('cost_to_allowance_pct')} ≠ {ratio}")
+    except (TypeError, ValueError, InvalidOperation) as exc:
+        problems.append(f"incomplete lifecycle figures: {exc}")
+    if problems:
+        f.add("LIFECYCLE_RECOMPUTE_MISMATCH", "; ".join(problems)[:1500], "payload")
+    if not props or any(x.get("target_node") != p.get("target") or not x.get("evidence_refs") for x in props):
+        f.add("PROPOSAL_EVIDENCE_MISSING", "every proposal needs evidence and must address this target",
+              "payload.proposals")
+    ref = p.get("bom_ref")
+    if not isinstance(ref, str) or ref not in artifact.source_artifact_ids or bom_payload is None or \
+            not isinstance(bom_payload.get("items"), list):
+        f.add("LIFECYCLE_INPUT_UNLOCKED", f"bom_ref {ref!r} must be a pinned, resolvable N3 BOM_RELEASE",
+              "payload.bom_ref")
+
+
 def _num(v: Any) -> Optional[float]:
     d = _dec(v)
     return float(d) if d is not None else None
@@ -1275,12 +1448,14 @@ TYPE_DESTINATIONS = {
     "FINANCE_RECORD": ["N7"], "TELEMETRY": ["N4", "N8"], "MODEL_OUTPUT": ["N2", "N3"],
     "MARKET_BATCH": ["N1"], "BUYER_RECORD": ["N1"], "COMMERCIAL_SHORTLIST": ["N6"], "SAM_EVIDENCE": ["N7"],
     "PRD": ["N3"], "DESIGN_RELEASE": ["N4"], "BOM_RELEASE": ["N5"], "VERIFICATION_RELEASE": ["N6", "N7", "N8"],
-    "SOURCING_HANDOFF": ["N6", "N7"], "FINANCE_DOSSIER": ["N6"],
+    "SOURCING_HANDOFF": ["N6", "N7"], "FINANCE_DOSSIER": ["N6"], "TELEMETRY_BATCH": ["N8"],
+    "LIFECYCLE_FEEDBACK": ["N2", "N3", "N4", "N5", "N7"],
 }
 PURPOSE_DESTINATIONS = {
     "RFQ_ANALYSIS": ["N1", "N2", "N6"], "PRODUCT_DEFINITION": ["N2", "N3"], "DESIGN_ENGINEERING": ["N3", "N4", "N5"],
     "VERIFICATION": ["N3", "N4", "N8"], "SOURCING": ["N5", "N7"], "COMMERCIAL": ["N6", "N7"], "FINANCE": ["N7"],
     "LIFECYCLE": ["N4", "N8"], "MARKET_INTELLIGENCE": ["N1", "N6", "N7"], "EVALUATION": [],
+    "CLOSED_LOOP_FEEDBACK": ["N2", "N3", "N4", "N5", "N7"],
 }
 
 

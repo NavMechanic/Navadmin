@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_dossier",
+  "additionalProperties": false,
+  "properties": {
+    "dossier_id": {
+      "title": "Dossier Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "review_id": {
+      "title": "Review Id",
+      "type": "string"
+    },
+    "artifact_id": {
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Revision"
+    },
+    "status": {
+      "enum": [
+        "RELEASED",
+        "REFUSED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "n0_decision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "N0 Decision"
+    },
+    "violated_codes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Violated Codes",
+      "type": "array"
+    },
+    "manifest_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Manifest Id"
+    },
+    "payload_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Payload Sha256"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    },
+    "released_by": {
+      "title": "Released By",
+      "type": "string"
+    },
+    "released_at": {
+      "format": "date-time",
+      "title": "Released At",
+      "type": "string"
+    },
+    "reason": {
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "dossier_id",
+    "tenant_id",
+    "project_id",
+    "assessment_id",
+    "review_id",
+    "artifact_id",
+    "status",
+    "payload",
+    "released_by",
+    "released_at",
+    "reason"
+  ],
+  "title": "N7Dossier",
+  "type": "object"
+}

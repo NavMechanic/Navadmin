@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:TelemetryBatchPayload.v1",
+  "$defs": {
+    "TelemetryProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "collector_id": {
+          "description": "data logger / service tool / test-station identity",
+          "minLength": 2,
+          "title": "Collector Id",
+          "type": "string"
+        },
+        "gateway_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gateway Id"
+        },
+        "firmware": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Firmware"
+        },
+        "source_file_sha256": {
+          "description": "SHA-256 of the imported vendor file",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source File Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "collector_id",
+        "source_file_sha256"
+      ],
+      "title": "TelemetryProvenance",
+      "type": "object"
+    },
+    "TelemetryReading": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+          "title": "Observation Id",
+          "type": "string"
+        },
+        "serial": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+          "title": "Serial",
+          "type": "string"
+        },
+        "sensor_id": {
+          "minLength": 1,
+          "title": "Sensor Id",
+          "type": "string"
+        },
+        "quantity": {
+          "description": "snake_case with a unit suffix, e.g. output_voltage_v",
+          "pattern": "^[a-z][a-z0-9_]{1,79}$",
+          "title": "Quantity",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_id",
+        "serial",
+        "sensor_id",
+        "quantity",
+        "value",
+        "unit",
+        "timestamp"
+      ],
+      "title": "TelemetryReading",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Imported telemetry for one N8 cohort, checked by N0 before N8 may use it (no live streams).",
+  "properties": {
+    "batch_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "cohort_ref": {
+      "title": "Cohort Ref",
+      "type": "string"
+    },
+    "data_origin": {
+      "enum": [
+        "SYNTHETIC",
+        "PRODUCTION"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "transport": {
+      "default": "FILE_IMPORT",
+      "enum": [
+        "FILE_IMPORT",
+        "MQTT",
+        "OPC_UA",
+        "MES_STREAM"
+      ],
+      "title": "Transport",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/TelemetryProvenance"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "cohort_serials": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Cohort Serials",
+      "type": "array"
+    },
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/TelemetryReading"
+      },
+      "minItems": 1,
+      "title": "Observations",
+      "type": "array"
+    },
+    "data_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Data Label"
+    }
+  },
+  "required": [
+    "batch_id",
+    "project_id",
+    "cohort_ref",
+    "data_origin",
+    "provenance",
+    "received_at",
+    "cohort_serials",
+    "observations"
+  ],
+  "title": "TelemetryBatchPayload.v1",
+  "type": "object"
+}

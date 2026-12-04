@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATHENA MVP Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --series-2: #f47230; --wash-1: rgba(37,125,224,0.10);
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d; --good-text: #006c10; --critical-text: #b42324;
+  --accent: #257de0; --accent-ink: #ffffff; --input: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --wash-1: rgba(51,140,237,0.12);
+    --good-text: #53c556; --critical-text: #f07070; --accent: #338ced; --input: #111111;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --series-1: #338ced; --series-2: #e76624; --wash-1: rgba(51,140,237,0.12);
+  --good-text: #53c556; --critical-text: #f07070; --accent: #338ced; --input: #111111;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+       font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 16px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+header p { margin: 4px 0 0; color: var(--text-secondary); font-size: 13px; }
+.banner { margin-top: 8px; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600;
+          padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); }
+main { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-width: 0; }
+.card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+label { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+input, select, textarea { font: inherit; color: var(--text-primary); background: var(--input);
+       border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; min-width: 0; }
+textarea { width: 100%; min-height: 160px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+button { font: inherit; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+         border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.grow { flex: 1 1 220px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); }
+.tile .v { font-size: 22px; font-weight: 600; }
+.tile .s { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tile .v .state { font-size: 16px; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.muted { color: var(--text-secondary); }
+.msg { font-size: 13px; min-height: 18px; }
+.msg.err { color: var(--critical-text); }
+.msg.ok { color: var(--good-text); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 500; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+.chart-wrap { position: relative; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+           border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+           display: none; min-width: 170px; }
+.tooltip .t { color: var(--text-secondary); margin-bottom: 4px; }
+.tooltip .r { display: flex; align-items: center; gap: 6px; }
+.tooltip .r b { font-weight: 600; color: var(--text-primary); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+.scroll { overflow-x: auto; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.hash { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+@media (max-width: 520px) { main { padding: 16px; } .tile .v { font-size: 18px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>ATHENA MVP · N7 finance &amp; N8 lifecycle</h1>
+  <p>Deterministic Decimal costing, simulated cash flow, illustrative stress, independent review and a nonbinding
+     dossier for N6 commercial review. No bank, ERP, tax / GST or lender integration.</p>
+  <span class="banner" id="funding-banner">⚠ SIMULATED FUNDING · not bank-verified · INTERNAL · NONBINDING</span>
+  <span class="banner">⚠ N8 synthetic data = fabricated arithmetic, not a measured failure rate</span>
+  <span class="banner" id="health">N7 health: …</span>
+  <span class="banner">N8 · proposal-only feedback · gateway PASS ≠ engineering qualification</span>
+</header>
+<main>
+  <section class="card" aria-labelledby="h-conn">
+    <h2 id="h-conn">Connection</h2>
+    <div class="row">
+      <label class="grow">Project id <input id="pid" value="PRJ-PSU-120W" autocomplete="off"></label>
+      <label class="grow">Analyst / reader token (JWT) <input id="tok-reader" type="password" autocomplete="off"></label>
+      <label class="grow">Approver token (separate finance_approver) <input id="tok-approver" type="password"
+             autocomplete="off"></label>
+      <button class="primary" id="btn-load">Load</button>
+      <button id="btn-theme" aria-label="Toggle light / dark theme">Theme</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-case">
+    <details>
+      <summary id="h-case">Analyze a finance case (N7.1 – N7.5)</summary>
+      <p class="muted">Paste an <code>N7FinanceCase</code> JSON body. Funding must be SIMULATED with
+        <code>bank_verified: false</code>; customer receipts come from the N6 terms.</p>
+      <textarea id="case" spellcheck="false" aria-label="Finance case JSON"></textarea>
+      <div class="row"><button id="btn-template">Load template</button>
+        <button class="primary" id="btn-analyze">Analyze</button></div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-sum">
+    <h2 id="h-sum">Assessment</h2>
+    <div class="tiles" id="tiles"><p class="muted">Load a project to see its latest assessment.</p></div>
+    <p class="muted hash" id="sha"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-cash">
+    <h2 id="h-cash">Cash balance: base vs illustrative stress</h2>
+    <div class="legend" id="legend">
+      <span><span class="key" style="border-color: var(--series-1)"></span>Base (simulated)</span>
+      <span><span class="key" style="border-color: var(--series-2)"></span>Stress (illustrative)</span>
+      <span><span class="key" style="border-color: var(--text-secondary); border-top-style: solid; width: 10px"></span>
+        Minimum cash buffer</span>
+    </div>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg id="chart" role="img" aria-labelledby="h-cash" width="100%" height="300"></svg>
+      <div class="tooltip" id="tip" role="presentation"></div>
+    </div>
+    <details><summary>Show the daily cash table</summary><div id="cash-table"></div></details>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-find">
+      <h2 id="h-find">Guardrail findings (N7.5)</h2>
+      <div id="findings"><p class="muted">—</p></div>
+    </section>
+    <section class="card" aria-labelledby="h-cost">
+      <h2 id="h-cost">Project cost breakdown</h2>
+      <div id="breakdown"><p class="muted">—</p></div>
+    </section>
+  </div>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-rev">
+      <h2 id="h-rev">Independent review (N7.6)</h2>
+      <p class="muted">The approver quotes the exact assessment hash and must not have prepared the case or the
+        N6 terms. Approval submits the dossier to N0, which recomputes every figure and releases it to N6 only.</p>
+      <div class="row">
+        <label>Decision <select id="decision"><option>APPROVED</option><option>REJECTED</option></select></label>
+        <label class="grow">Reason <input id="reason" value="figures recomputed and evidence checked"></label>
+        <button class="primary" id="btn-review">Submit review</button>
+      </div>
+      <div id="review-out" class="msg"></div>
+    </section>
+    <section class="card" aria-labelledby="h-hand">
+      <h2 id="h-hand">N7 → N6 handoff</h2>
+      <div id="handoff"><p class="muted">—</p></div>
+      <div class="row" style="margin-top: 8px">
+        <button id="btn-export">Export JSON dossier</button>
+        <button id="btn-preview">Preview dossier</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-n8" id="n8">
+    <h2 id="h-n8">N8 · Production telemetry, genealogy &amp; lifecycle</h2>
+    <p class="banner" id="n8-label">⚠ SYNTHETIC DEMONSTRATION — fabricated arithmetic, not a measured failure rate,
+      reliability prediction or production evidence. All upstream feedback is proposal-only.</p>
+    <p class="muted">Use the analyst / reader token (or <code>N0_DEMO_API_KEY</code>) for cohort, imports and
+      analysis, and the approver token (or <code>N0_APPROVER_KEY</code>) for the independent review.</p>
+    <div class="row">
+      <label class="grow">BOM artifact (ID@REV) <input id="n8-bom" placeholder="BOM-PSU-120W-schematic_pcb@B"></label>
+      <label class="grow">N5 handoff (ID@REV, optional) <input id="n8-sourcing" placeholder="PRC-PSU-120W-N7@A"></label>
+      <label>PRD id <input id="n8-prd" value="PSU-120W"></label>
+      <label>Source (SYNTHETIC) <input id="n8-source" value="SRC-LIFE-SYN"></label>
+    </div>
+    <div class="row" style="margin-top: 8px">
+      <button id="n8-generate">Generate synthetic cohort</button>
+      <button class="primary" id="n8-create">Create cohort</button>
+      <button id="n8-import-telemetry">Import simulated telemetry</button>
+      <button id="n8-import-warranty">Import simulated RMA cases</button>
+      <button class="primary" id="n8-analyze">Analyze</button>
+    </div>
+    <details style="margin-top: 8px"><summary>Cohort JSON (editable)</summary>
+      <textarea id="n8-cohort-json" spellcheck="false" aria-label="Cohort JSON"></textarea></details>
+    <p class="msg" id="n8-msg" role="status" aria-live="polite"></p>
+    <div class="tiles" id="n8-tiles"></div>
+    <div class="two" style="margin-top: 12px">
+      <div><h2>Provisional anomalies</h2><div id="n8-anomalies" class="scroll"><p class="muted">—</p></div></div>
+      <div><h2>Proposals (upstream, proposal-only)</h2><div id="n8-proposals" class="scroll"><p class="muted">—</p></div></div>
+    </div>
+    <div class="two" style="margin-top: 12px">
+      <div>
+        <h2>Independent review</h2>
+        <div class="row">
+          <label>Decision <select id="n8-decision"><option>APPROVED</option><option>REJECTED</option></select></label>
+          <label class="grow">Reason <input id="n8-reason" value="genealogy, imports and arithmetic checked"></label>
+          <button class="primary" id="n8-review">Submit review</button>
+        </div>
+        <div id="n8-review-out" class="msg"></div>
+      </div>
+      <div>
+        <h2>Propose a corrective action</h2>
+        <div class="row">
+          <label>Target <select id="n8-fb-target"><option>N3</option><option>N2</option><option>N4</option>
+            <option>N5</option><option>N7</option></select></label>
+          <label>Kind <select id="n8-fb-kind"><option>CAPA</option><option>ENGINEERING_RECOMMENDATION</option>
+            <option>TEST_RECOMMENDATION</option><option>SUPPLIER_RECOMMENDATION</option><option>COST_REVIEW</option>
+          </select></label>
+          <label class="grow">Title <input id="n8-fb-title" value="Add an output over-voltage clamp"></label>
+          <label class="grow">Evidence refs (comma separated) <input id="n8-fb-evidence"></label>
+          <button id="n8-feedback">Propose</button>
+        </div>
+        <div id="n8-feedback-out" class="msg"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top: 8px"><button id="n8-report">Export N8 report (JSON)</button></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { assessment: null, report: null };
+const STATE_META = {
+  INTERNAL_FINANCE_DRAFT_READY: { label: "Ready for review", icon: "✓", color: "var(--good)" },
+  REWORK: { label: "Rework", icon: "!", color: "var(--warning)" },
+  BLOCK: { label: "Blocked", icon: "✕", color: "var(--critical)" },
+};
+const money = (v) => v == null ? "—" : "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2,
+  maximumFractionDigits: 2 });
+const compact = (v) => Math.abs(v) >= 10000 ? (v / 1000).toLocaleString("en-IN", { maximumFractionDigits: 0 }) + "K"
+  : v.toLocaleString("en-IN", { maximumFractionDigits: 0 });
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v; else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k instanceof Node ? k : document.createTextNode(k == null ? "" : String(k)));
+  return n;
+}
+function say(text, kind) { const m = $("msg"); m.textContent = text; m.className = "msg " + (kind || ""); }
+
+async function api(path, opts = {}, who = "reader") {
+  const tok = $(who === "approver" ? "tok-approver" : "tok-reader").value.trim();
+  const headers = { "Content-Type": "application/json" };
+  if (tok) headers.Authorization = "Bearer " + tok;
+  const r = await fetch(path, { ...opts, headers });
+  let body = null;
+  try { body = await r.json(); } catch (e) { body = null; }
+  if (!r.ok) {
+    const d = body && body.detail;
+    const text = d && d.code ? `${d.code}: ${d.message}` : JSON.stringify(d || body || r.statusText);
+    throw new Error(`${r.status} ${text}`);
+  }
+  return body;
+}
+const pid = () => encodeURIComponent($("pid").value.trim());
+
+// ---------------------------------------------------------------- tiles / tables
+function tile(k, v, s) { return el("div", { class: "tile" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v),
+  el("div", { class: "s" }, s || "")); }
+function renderAssessment(a, live) {
+  const c = a.cost, cash = a.cash, st = a.stress, meta = STATE_META[a.state];
+  const stateNode = el("span", { class: "state" }, el("span", { class: "dot", style: `background:${meta.color}` }),
+    `${meta.icon} ${meta.label}`);
+  const t = $("tiles"); t.replaceChildren(
+    el("div", { class: "tile" }, el("div", { class: "k" }, "State"), el("div", { class: "v" }, stateNode),
+      el("div", { class: "s", title: a.state }, live)),
+    tile("Revised project cost", money(c.revised_cost), `baseline ${money(c.baseline_cost)} + additional ` +
+      `${money(c.additional_costs)} + contingency ${money(c.contingency)}`),
+    tile("Contribution margin", `${Number(c.contribution_margin_pct).toFixed(2)} %`,
+      `policy ≥ ${Number(c.min_margin_policy_pct)} % · revenue ${money(c.revenue)}`),
+    tile("Price floor (P_min)", money(c.p_min_unit) + " / unit", `${money(c.p_min_project)} project at ` +
+      `${(Number(c.target_margin) * 100).toFixed(0)} % target`),
+    tile("Minimum simulated balance", money(cash.min_balance), `on ${cash.min_balance_date} · buffer ` +
+      `${money(cash.minimum_cash_buffer)}`),
+    tile("Stress minimum (illustrative)", money(st.min_balance), `${st.breach ? "breaches" : "holds"} the buffer · ` +
+      `margin ${Number(st.contribution_margin_pct).toFixed(2)} %`));
+  $("sha").textContent = `assessment ${a.assessment_id} · sha256 ${a.assessment_sha256}`;
+  const rows = a.findings.map((f) => el("tr", {}, el("td", {}, f.stage), el("td", {}, f.outcome), el("td", {}, f.code),
+    el("td", {}, f.message)));
+  $("findings").replaceChildren(rows.length ? el("div", { class: "scroll" }, el("table", {}, el("thead", {},
+    el("tr", {}, el("th", {}, "Stage"), el("th", {}, "Outcome"), el("th", {}, "Code"), el("th", {}, "Message"))),
+    el("tbody", {}, ...rows))) : el("p", { class: "muted" }, "No findings."));
+  const lines = [["Material baseline (N5 quotations)", c.material_baseline], ["Development / NRE", c.development_total],
+    ["Manufacturing & testing", c.manufacturing_total], ["Baseline cost", c.baseline_cost],
+    ["Allowances (warranty, financing)", c.allowances_total], ["Added costs", c.added_costs_total],
+    [`Contingency (${(Number(c.contingency_rate) * 100).toFixed(1)} %)`, c.contingency], ["Revised cost", c.revised_cost],
+    ["Revenue", c.revenue], ["Contribution", c.contribution]];
+  $("breakdown").replaceChildren(el("table", {}, el("tbody", {}, ...lines.map(([k, v]) =>
+    el("tr", {}, el("td", {}, k), el("td", { class: "num" }, money(v)))))));
+  renderChart(a);
+}
+
+// ---------------------------------------------------------------- cash chart (step lines, one axis)
+function series(opening, asOf, daily) {
+  return [{ date: asOf, balance: Number(opening) }].concat(daily.map((r) => ({ date: r.date,
+    balance: Number(r.balance) })));
+}
+function valueAt(pts, d) { let v = pts[0].balance; for (const p of pts) { if (p.date <= d) v = p.balance; } return v; }
+function niceTicks(lo, hi, n) {
+  const span = hi - lo || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || mag * 10;
+  const top = Math.ceil(hi / step) * step;
+  const out = []; for (let v = Math.floor(lo / step) * step; v <= top + 1e-9; v += step) out.push(v); return out;
+}
+function renderChart(a) {
+  const svg = $("chart"), NS = "http://www.w3.org/2000/svg";
+  svg.replaceChildren();
+  const W = svg.clientWidth || 720, H = 300, m = { l: 56, r: 92, t: 12, b: 28 };
+  const base = series(a.cash.opening_cash, a.cash.as_of, a.cash.daily);
+  const stress = series(a.cash.opening_cash, a.cash.as_of, a.stress.daily);
+  const buffer = Number(a.cash.minimum_cash_buffer);
+  const dates = [...new Set(base.concat(stress).map((p) => p.date))].sort();
+  const t = (d) => Date.parse(d + "T00:00:00Z");
+  const x0 = t(dates[0]), x1 = Math.max(t(dates[dates.length - 1]), x0 + 86400000);
+  const vals = base.concat(stress).map((p) => p.balance).concat([buffer, 0]);
+  const ticks = niceTicks(Math.min(...vals), Math.max(...vals), 5);
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const X = (d) => m.l + (t(d) - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = (v) => m.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  const mk = (tag, attrs) => { const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); svg.append(n); return n; };
+  for (const v of ticks) {
+    mk("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)",
+      "stroke-width": 1 });
+    mk("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }).textContent = compact(v);
+  }
+  const months = []; for (const d of dates) { const k = d.slice(0, 7); if (!months.includes(k)) months.push(k); }
+  for (const k of months) {
+    const d = k + "-01"; if (t(d) < x0) continue;
+    mk("text", { x: X(d), y: H - 8, "text-anchor": "middle" }).textContent =
+      new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  }
+  mk("line", { x1: m.l, x2: W - m.r, y1: Y(buffer), y2: Y(buffer), stroke: "var(--text-secondary)",
+    "stroke-width": 1 });
+  mk("text", { x: W - m.r + 6, y: Y(buffer) + 4 }).textContent = `buffer ${compact(buffer)}`;
+  const path = (pts) => { let d = ""; pts.forEach((p, i) => { const xx = X(p.date), yy = Y(p.balance);
+    d += i === 0 ? `M${xx},${yy}` : `H${xx}V${yy}`; }); return d + `H${W - m.r}`; };
+  mk("path", { d: path(stress), fill: "none", stroke: "var(--series-2)", "stroke-width": 2,
+    "stroke-linejoin": "round", "stroke-linecap": "round" });
+  mk("path", { d: path(base), fill: "none", stroke: "var(--series-1)", "stroke-width": 2,
+    "stroke-linejoin": "round", "stroke-linecap": "round" });
+  const minDot = (pts, other, color, label) => {
+    const lo = pts.reduce((a, b) => (b.balance < a.balance ? b : a));
+    mk("circle", { cx: X(lo.date), cy: Y(lo.balance), r: 4, fill: color, stroke: "var(--surface-1)",
+      "stroke-width": 2 });
+    const oy = Y(valueAt(other, lo.date)), dy = Y(lo.balance);
+    return { lo, label, y: (oy < dy && dy - oy < 22) ? dy + 18 : dy - 10 };
+  };
+  const mins = [minDot(base, stress, "var(--series-1)", "Base min"),
+                minDot(stress, base, "var(--series-2)", "Stress min")];
+  const placed = [];
+  for (const { lo, label, y } of mins) {
+    if (placed.some((p) => Math.abs(p.y - y) < 14 && Math.abs(p.x - X(lo.date)) < 90)) continue;
+    placed.push({ y, x: X(lo.date) });
+    const right = X(lo.date) < W - m.r - 110;
+    mk("text", { x: X(lo.date) + (right ? 6 : -6), y, "text-anchor": right ? "start" : "end" }).textContent =
+      `${label} ${compact(lo.balance)}`;
+  }
+  const ends = [[base, "Base"], [stress, "Stress"]].map(([p, n]) => ({ y: Y(p[p.length - 1].balance), n,
+    v: p[p.length - 1].balance }));
+  if (Math.abs(ends[0].y - ends[1].y) >= 14) {
+    for (const e of ends) mk("text", { x: W - m.r + 6, y: e.y + 4 }).textContent = `${e.n} ${compact(e.v)}`;
+  }
+  const cross = mk("line", { x1: 0, x2: 0, y1: m.t, y2: H - m.b, stroke: "var(--axis)", "stroke-width": 1,
+    visibility: "hidden" });
+  const hit = mk("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent",
+    tabindex: 0, "aria-label": "Cash balance chart: use arrow keys to read each date" });
+  const tip = $("tip");
+  let idx = 0;
+  const show = (i) => {
+    idx = Math.max(0, Math.min(dates.length - 1, i));
+    const d = dates[idx], xx = X(d);
+    cross.setAttribute("x1", xx); cross.setAttribute("x2", xx); cross.setAttribute("visibility", "visible");
+    const row = (color, value, name) => el("div", { class: "r" }, el("span", { class: "key",
+      style: `border-color:${color}` }), el("b", {}, money(value)), el("span", { class: "muted" }, name));
+    tip.replaceChildren(el("div", { class: "t" }, d), row("var(--series-1)", valueAt(base, d), "Base"),
+      row("var(--series-2)", valueAt(stress, d), "Stress"), row("var(--text-secondary)", buffer, "Buffer"));
+    tip.style.display = "block";
+    const wrapW = $("chart-wrap").clientWidth;
+    tip.style.left = Math.min(xx + 12, wrapW - tip.offsetWidth - 4) + "px"; tip.style.top = "12px";
+  };
+  const hide = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); };
+  hit.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect(), px = ev.clientX - r.left;
+    let best = 0; dates.forEach((d, i) => { if (Math.abs(X(d) - px) < Math.abs(X(dates[best]) - px)) best = i; });
+    show(best);
+  });
+  hit.addEventListener("pointerleave", hide);
+  hit.addEventListener("focus", () => show(idx));
+  hit.addEventListener("blur", hide);
+  hit.addEventListener("keydown", (ev) => { if (ev.key === "ArrowRight") show(idx + 1);
+    if (ev.key === "ArrowLeft") show(idx - 1); });
+  const body = dates.map((d) => el("tr", {}, el("td", {}, d), el("td", { class: "num" }, money(valueAt(base, d))),
+    el("td", { class: "num" }, money(valueAt(stress, d)))));
+  $("cash-table").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Date"),
+    el("th", { class: "num" }, "Base balance"), el("th", { class: "num" }, "Stress balance"))), el("tbody", {}, ...body)));
+}
+
+// ---------------------------------------------------------------- handoff
+function renderHandoff(h) {
+  if (!h || !h.current) { $("handoff").replaceChildren(el("p", { class: "muted" }, "No released dossier yet.")); return; }
+  const c = h.current;
+  const kids = [el("p", {}, el("b", {}, `${c.artifact_id}@${c.revision}`), ` · version ${c.version} · ${c.status}`),
+    el("p", { class: "muted" }, `manifest ${c.manifest_id} · binding: ${c.binding}`)];
+  if (c.stale_reasons.length) kids.push(el("p", { class: "msg err" }, "Stale: " + c.stale_reasons.join("; ")));
+  if (h.n6) kids.push(el("p", {}, `N6 commercial: ${h.n6.live_status} (cost basis ${h.n6.cost_basis})`));
+  $("handoff").replaceChildren(...kids);
+}
+
+async function load() {
+  say("Loading…");
+  try {
+    const a = await api(`/v1/n7/projects/${pid()}/assessment`);
+    state.assessment = a.assessment;
+    renderAssessment(a.assessment, a.live_status + (a.stale_reasons.length ? ": " + a.stale_reasons.join("; ") : ""));
+    renderHandoff(await api(`/v1/n7/projects/${pid()}/handoff`));
+    say(a.review ? `Reviewed: ${a.review.decision} by ${a.review.reviewer}` : "Loaded.", "ok");
+  } catch (e) { say(e.message, "err"); }
+}
+$("btn-load").addEventListener("click", load);
+$("btn-analyze").addEventListener("click", async () => {
+  let body; try { body = JSON.parse($("case").value); } catch (e) { say("Case JSON does not parse: " + e.message, "err");
+    return; }
+  try { await api(`/v1/n7/projects/${pid()}/analyze`, { method: "POST", body: JSON.stringify(body) });
+    await load(); } catch (e) { say(e.message, "err"); }
+});
+$("btn-review").addEventListener("click", async () => {
+  if (!state.assessment) { say("Load an assessment first.", "err"); return; }
+  const out = $("review-out");
+  try {
+    const r = await api(`/v1/n7/projects/${pid()}/review`, { method: "POST", body: JSON.stringify({
+      assessment_sha256: state.assessment.assessment_sha256, decision: $("decision").value,
+      reason: $("reason").value }) }, "approver");
+    out.className = "msg ok";
+    out.textContent = `${r.decision} by ${r.reviewer}` + (r.dossier ? ` → ${r.dossier.artifact_id}@` +
+      `${r.dossier.revision} ${r.dossier.status} (N0 ${r.dossier.n0_decision})` : "");
+    await load();
+  } catch (e) { out.className = "msg err"; out.textContent = e.message; }
+});
+$("btn-export").addEventListener("click", async () => {
+  try {
+    const rep = await api(`/v1/n7/projects/${pid()}/report`);
+    const blob = new Blob([JSON.stringify(rep, null, 2)], { type: "application/json" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `n7-financial-dossier-${$("pid").value}.json` });
+    document.body.append(a); a.click(); a.remove();
+    say("Exported the N7 Financial Dossier report (JSON).", "ok");
+  } catch (e) { say(e.message, "err"); }
+});
+$("btn-preview").addEventListener("click", async () => {
+  try {
+    const p = await api(`/v1/n7/projects/${pid()}/preview`);
+    say(p.reviewable ? "Preview: reviewable." : "Preview blockers: " + p.blockers.join("; "), p.reviewable ? "ok" : "err");
+  } catch (e) { say(e.message, "err"); }
+});
+$("btn-template").addEventListener("click", () => {
+  $("case").value = JSON.stringify({
+    case_ref: "CASE-1", prd_id: "PSU-120W", sourcing_handoff: { artifact_id: "PRC-PSU-120W-N7", revision: "A" },
+    n6_terms: { terms_id: "N6T-PSU", version: 1 }, release_source_id: "SRC-FIN",
+    development_costs: [{ cost_id: "NRE-DESIGN", category: "NRE_DESIGN", amount: "1000", currency: "INR",
+      source_node: "N3", description: "schematic and layout NRE", evidence: [{ kind: "INTERNAL_ESTIMATE",
+        ref: "estimate-v1" }] }],
+    manufacturing_costs: [{ cost_id: "EMS", category: "EMS_ASSEMBLY", basis: "PER_UNIT", unit_amount: "80",
+      quantity: 10, total: "800", currency: "INR", source_node: "N5", description: "EMS assembly",
+      evidence: [{ kind: "DOCUMENT_SHA256", ref: "ems-quote.pdf", sha256: "0".repeat(64) }] }],
+    allowances: [], additional_costs: [], contingency_rate: "0.05", target_margin: "0.25",
+    supplier_payments: [{ movement_id: "P-MAT", direction: "OUT", date: "2027-01-15", amount: "244.00",
+      currency: "INR", cost_ref: "MATERIAL" }],
+    funding: { opening_cash: "2500", minimum_cash_buffer: "500", as_of: "2027-01-01", currency: "INR",
+      basis: "SIMULATED", bank_verified: false },
+    stress: { material_escalation_pct: "10", non_material_escalation_pct: "5", customer_delay_days: 30,
+      added_costs: [] }, synthetic: true }, null, 2);
+});
+$("btn-theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  if (state.assessment) renderChart(state.assessment);
+});
+addEventListener("resize", () => { if (state.assessment) renderChart(state.assessment); });
+fetch("/v1/n7/health").then((r) => r.json()).then((h) => {
+  $("health").textContent = `N7 ${h.version} · ${h.engine_version} · bank / ERP / tax integrations: none`;
+}).catch(() => { $("health").textContent = "N7 health: unavailable"; });
+// ---------------------------------------------------------------- N8 lifecycle (synthetic demonstration)
+const n8 = { cohort: null, assessment: null };
+function n8say(text, kind) { const m = $("n8-msg"); m.textContent = text; m.className = "msg " + (kind || ""); }
+const splitRef = (ref) => { const i = ref.lastIndexOf("@"); return { artifact_id: ref.slice(0, i), revision: ref.slice(i + 1) }; };
+const isoAgo = (days, hours = 0) => new Date(Date.now() - days * 86400000 + hours * 3600000).toISOString();
+function sha256js(bytes) {            // fallback for non-secure origins, where crypto.subtle is absent
+  const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1,
+    0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d,
+    0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
+    0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+    0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3,
+    0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb,
+    0xbef9a3f7, 0xc67178f2];
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const len = bytes.length, total = ((len + 9 + 63) >> 6) << 6, m = new Uint8Array(total);
+  m.set(bytes); m[len] = 0x80;
+  const bits = len * 8;
+  for (let i = 0; i < 8; i++) m[total - 1 - i] = Math.floor(bits / 2 ** (8 * i)) & 0xff;
+  const w = new Uint32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < total; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (m[o + 4 * i] << 24) | (m[o + 4 * i + 1] << 16) | (m[o + 4 * i + 2] << 8) | m[o + 4 * i + 3];
+    for (let i = 16; i < 64; i++) {
+      const s0 = r(w[i - 15], 7) ^ r(w[i - 15], 18) ^ (w[i - 15] >>> 3), s1 = r(w[i - 2], 17) ^ r(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) >>> 0; });
+  }
+  return H.map((v) => v.toString(16).padStart(8, "0")).join("");
+}
+async function sha256hex(text) {
+  const bytes = new TextEncoder().encode(text);
+  if (globalThis.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return sha256js(bytes);
+}
+$("n8-generate").addEventListener("click", async () => {
+  try {
+    const bomRef = $("n8-bom").value.trim();
+    const bom = await api(`/v1/artifacts/${encodeURIComponent(splitRef(bomRef).artifact_id)}`);
+    const pl = bom.canonical_artifact.payload;
+    let suppliers = {};
+    const sRef = $("n8-sourcing").value.trim();
+    if (sRef) {
+      const h = await api(`/v1/artifacts/${encodeURIComponent(splitRef(sRef).artifact_id)}`);
+      for (const ln of h.canonical_artifact.payload.lines) suppliers[ln.line] = ln.supplier_id;
+    }
+    const items = pl.items.filter((i) => !i.dnp);
+    const units = [1, 2, 3, 4].map((n) => ({
+      serial: `PSU24-SYN-000${n}`, build_lot: n <= 2 ? "BL-1" : "BL-2", design_revision: pl.design_revision,
+      manufacturing: { build_record_id: `BR-SYN-000${n}`, ems_supplier_id: "SUP-EMS-SYN", station: "LINE-1",
+        build_record_sha256: "0".repeat(64), built_at: isoAgo(120) },
+      components: items.map((i, k) => ({ line: i.line, mpn: i.mpn, lot_code: k === 0 && n === 3 ? "LOT-B" : "LOT-A",
+        supplier_id: suppliers[i.line] || "SUP-SYN", quantity: Math.max(1, i.qty || 1) })), test_refs: [] }));
+    const cohort = { cohort_ref: `SYN-${Date.now()}`, prd_id: $("n8-prd").value.trim(), bom: splitRef(bomRef),
+      sourcing: sRef ? splitRef(sRef) : null, data_origin: "SYNTHETIC", source_id: $("n8-source").value.trim(),
+      feedback_source_id: $("n8-source").value.trim(), currency: "INR", units,
+      thresholds: [{ quantity: "output_voltage_v", unit: "V", low: "23.5", high: "24.5" }] };
+    $("n8-cohort-json").value = JSON.stringify(cohort, null, 2);
+    n8say("Generated a 4-unit synthetic 24 V cohort (fabricated). Review the JSON, then create it.", "ok");
+  } catch (e) { n8say(e.message, "err"); }
+});
+$("n8-create").addEventListener("click", async () => {
+  try {
+    n8.cohort = await api(`/v1/n8/projects/${pid()}/cohorts`, { method: "POST", body: $("n8-cohort-json").value });
+    n8say(`Cohort ${n8.cohort.cohort_id} created: ${n8.cohort.population} units, ${n8.cohort.data_origin}.`, "ok");
+  } catch (e) { n8say(e.message, "err"); }
+});
+$("n8-import-telemetry").addEventListener("click", async () => {
+  if (!n8.cohort) { n8say("Create a cohort first.", "err"); return; }
+  const serials = n8.cohort.request.units.map((u) => u.serial);
+  const obs = serials.flatMap((s, i) => [
+    { observation_id: `OBS-${i}-1`, serial: s, sensor_id: "VOUT", quantity: "output_voltage_v",
+      value: i === 2 ? "25.20" : "24.01", unit: "V", timestamp: isoAgo(30, i) },
+    { observation_id: `OBS-${i}-2`, serial: s, sensor_id: "VOUT", quantity: "output_voltage_v",
+      value: i === 3 ? "24010" : "23.99", unit: i === 3 ? "mV" : "V", timestamp: isoAgo(29, i) }]);
+  const body = { batch_ref: `TB-${Date.now()}`, cohort_id: n8.cohort.cohort_id, data_origin: "SYNTHETIC",
+    transport: "FILE_IMPORT", received_at: isoAgo(0, -1), observations: obs,
+    provenance: { collector_id: "SYN-LOGGER", source_file_sha256: await sha256hex(JSON.stringify(obs)) } };
+  try {
+    const b = await api(`/v1/n8/projects/${pid()}/telemetry/import`, { method: "POST", body: JSON.stringify(body) });
+    n8say(`Telemetry ${b.status}: ${b.accepted} accepted, ${b.rejected} rejected; N0 gate ${b.n0 ? b.n0.decision : "—"}.`,
+      b.status === "REFUSED" ? "err" : "ok");
+  } catch (e) { n8say(e.message, "err"); }
+});
+$("n8-import-warranty").addEventListener("click", async () => {
+  if (!n8.cohort) { n8say("Create a cohort first.", "err"); return; }
+  const s = n8.cohort.request.units.map((u) => u.serial);
+  const day = (d) => isoAgo(d).slice(0, 10);
+  const cases = [
+    { case_id: `RMA-${Date.now()}-1`, serial: s[2], claim_date: day(10), failure_label: "OUTPUT_VOLTAGE_OUT_OF_SPEC",
+      symptom: "output drifts high under load", operating_hours: "500", diagnostic_status: "SIMULATED_CONFIRMED",
+      diagnostic_evidence: [], service_cost: "180", currency: "INR" },
+    { case_id: `RMA-${Date.now()}-2`, serial: s[1], claim_date: day(8), failure_label: "INTERMITTENT_SHUTDOWN",
+      symptom: "customer reported shutdown", operating_hours: "300", diagnostic_status: "NO_FAULT_FOUND",
+      diagnostic_evidence: [], service_cost: "40", currency: "INR" }];
+  const body = { batch_ref: `WB-${Date.now()}`, cohort_id: n8.cohort.cohort_id, data_origin: "SYNTHETIC",
+    received_at: isoAgo(0, -1), cases,
+    source: { service_partner_id: "SYN-SERVICE", source_file_sha256: await sha256hex(JSON.stringify(cases)) } };
+  try {
+    const b = await api(`/v1/n8/projects/${pid()}/warranty/import`, { method: "POST", body: JSON.stringify(body) });
+    n8say(`Warranty ${b.status}: ${b.accepted} accepted, ${b.rejected} rejected.`, "ok");
+  } catch (e) { n8say(e.message, "err"); }
+});
+function renderN8(a) {
+  const meta = STATE_META[a.state] || { label: "Ready for review", icon: "✓", color: "var(--good)" };
+  const w = a.warranty, t = a.telemetry;
+  $("n8-tiles").replaceChildren(
+    el("div", { class: "tile" }, el("div", { class: "k" }, "State"), el("div", { class: "v" }, el("span",
+      { class: "state" }, el("span", { class: "dot", style: `background:${meta.color}` }), `${meta.icon} ${meta.label}`)),
+      el("div", { class: "s", title: a.state }, `${a.state} · ${a.data_origin}`)),
+    tile("Units / readings", `${a.genealogy.population} / ${t.accepted_readings}`, `${a.genealogy.traceable_units} fully traceable`),
+    tile("Provisional anomalies", String(t.anomalies.length), `units ${t.anomalous_units.join(", ") || "none"}`),
+    tile("Affected units (count ratio)", `${w.affected_units} · ${Number(w.observed_proportion_pct).toFixed(2)} %`,
+      "arithmetic on supplied records — not a failure rate"),
+    tile("Service cost vs N7 allowance", money(w.service_cost_total),
+      a.n7_context.cost_to_allowance_pct ? `${a.n7_context.cost_to_allowance_pct} % of ${money(a.n7_context.warranty_allowance)}` : "no N7 allowance"));
+  $("n8-label").hidden = a.data_origin !== "SYNTHETIC";
+  const rows = t.anomalies.map((x) => el("tr", {}, el("td", {}, x.serial), el("td", {}, x.quantity),
+    el("td", { class: "num" }, `${x.value} ${x.unit}`), el("td", { class: "num" }, `[${x.low}, ${x.high}]`),
+    el("td", {}, x.anomaly_id)));
+  $("n8-anomalies").replaceChildren(rows.length ? el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Unit"),
+    el("th", {}, "Quantity"), el("th", { class: "num" }, "Value"), el("th", { class: "num" }, "Limits"),
+    el("th", {}, "Evidence id"))), el("tbody", {}, ...rows)) : el("p", { class: "muted" }, "No provisional anomalies."));
+  const props = a.proposals.map((p) => el("tr", {}, el("td", {}, p.target_node), el("td", {}, p.kind), el("td", {}, p.title)));
+  $("n8-proposals").replaceChildren(props.length ? el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "To"),
+    el("th", {}, "Kind"), el("th", {}, "Proposal"))), el("tbody", {}, ...props)) : el("p", { class: "muted" }, "None."));
+  if (t.anomalies.length) $("n8-fb-evidence").value = [t.anomalies[0].anomaly_id, t.anomalies[0].serial].join(", ");
+}
+$("n8-analyze").addEventListener("click", async () => {
+  if (!n8.cohort) { n8say("Create a cohort first.", "err"); return; }
+  try {
+    n8.assessment = await api(`/v1/n8/projects/${pid()}/analyze`, { method: "POST",
+      body: JSON.stringify({ cohort_id: n8.cohort.cohort_id }) });
+    renderN8(n8.assessment);
+    n8say(`Assessment ${n8.assessment.assessment_id}: ${n8.assessment.state}.`, "ok");
+  } catch (e) { n8say(e.message, "err"); }
+});
+$("n8-review").addEventListener("click", async () => {
+  if (!n8.assessment) { n8say("Analyze first.", "err"); return; }
+  const out = $("n8-review-out");
+  try {
+    const r = await api(`/v1/n8/projects/${pid()}/review`, { method: "POST", body: JSON.stringify({
+      assessment_sha256: n8.assessment.assessment_sha256, decision: $("n8-decision").value, reason: $("n8-reason").value }) },
+      "approver");
+    out.className = "msg ok";
+    out.textContent = `${r.decision} by ${r.reviewer}: ` + (r.packages.map((p) => `${p.target} ${p.status}`).join(", ") ||
+      "nothing released");
+  } catch (e) { out.className = "msg err"; out.textContent = e.message; }
+});
+$("n8-feedback").addEventListener("click", async () => {
+  if (!n8.assessment) { n8say("Analyze first.", "err"); return; }
+  const out = $("n8-feedback-out");
+  try {
+    const r = await api(`/v1/n8/projects/${pid()}/feedback`, { method: "POST", body: JSON.stringify({
+      assessment_sha256: n8.assessment.assessment_sha256, kind: $("n8-fb-kind").value, target_node: $("n8-fb-target").value,
+      title: $("n8-fb-title").value, description: "Proposed from the N8 dashboard; requires independent review.",
+      evidence_refs: $("n8-fb-evidence").value.split(",").map((x) => x.trim()).filter(Boolean) }) });
+    out.className = r.status === "VALIDATED_PENDING_REVIEW" ? "msg ok" : "msg err";
+    out.textContent = `${r.feedback_id}: ${r.status} (proposal-only)`;
+  } catch (e) { out.className = "msg err"; out.textContent = e.message; }
+});
+$("n8-report").addEventListener("click", async () => {
+  try {
+    const rep = await api(`/v1/n8/projects/${pid()}/report`);
+    const blob = new Blob([JSON.stringify(rep, null, 2)], { type: "application/json" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `n8-lifecycle-report-${$("pid").value}.json` });
+    document.body.append(a); a.click(); a.remove();
+    n8say("Exported the internal N8 lifecycle report (JSON).", "ok");
+  } catch (e) { n8say(e.message, "err"); }
+});
+const qp = new URLSearchParams(location.search);
+if (qp.get("project")) $("pid").value = qp.get("project");
+</script>
+</body>
+</html>

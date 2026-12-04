@@ -40,7 +40,8 @@ ENUMS = {
                                        "MARKET_FEED", "FINANCE_RECORD", "TELEMETRY", "MODEL_OUTPUT", "MARKET_BATCH",
                                        "BUYER_RECORD", "COMMERCIAL_SHORTLIST", "SAM_EVIDENCE", "PRD",
                                        "DESIGN_RELEASE", "BOM_RELEASE", "VERIFICATION_RELEASE",
-                                       "SOURCING_HANDOFF", "FINANCE_DOSSIER"},
+                                       "SOURCING_HANDOFF", "FINANCE_DOSSIER", "TELEMETRY_BATCH",
+                                       "LIFECYCLE_FEEDBACK"},
 }
 
 

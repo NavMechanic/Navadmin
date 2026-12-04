@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_cohort_record",
+  "additionalProperties": false,
+  "properties": {
+    "cohort_id": {
+      "title": "Cohort Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "cohort_sha256": {
+      "title": "Cohort Sha256",
+      "type": "string"
+    },
+    "request": {
+      "additionalProperties": true,
+      "title": "Request",
+      "type": "object"
+    },
+    "bom_ref": {
+      "title": "Bom Ref",
+      "type": "string"
+    },
+    "bom_design_revision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Bom Design Revision"
+    },
+    "sourcing_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Sourcing Ref"
+    },
+    "population": {
+      "title": "Population",
+      "type": "integer"
+    },
+    "data_origin": {
+      "enum": [
+        "SYNTHETIC",
+        "PRODUCTION"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "data_label": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Data Label"
+    },
+    "created_by": {
+      "title": "Created By",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "cohort_id",
+    "tenant_id",
+    "project_id",
+    "cohort_sha256",
+    "request",
+    "bom_ref",
+    "bom_design_revision",
+    "sourcing_ref",
+    "population",
+    "data_origin",
+    "data_label",
+    "created_by",
+    "created_at"
+  ],
+  "title": "N8CohortRecord",
+  "type": "object"
+}

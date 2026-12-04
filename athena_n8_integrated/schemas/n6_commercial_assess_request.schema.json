@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6_commercial_assess_request",
+  "additionalProperties": false,
+  "properties": {
+    "terms_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Terms Id",
+      "type": "string"
+    },
+    "target_margin": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 0.95,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "defaults to the N7 dossier's target margin",
+      "title": "Target Margin"
+    },
+    "reason": {
+      "default": "commercial review",
+      "minLength": 3,
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "terms_id"
+  ],
+  "title": "N6CommercialAssessRequest",
+  "type": "object"
+}

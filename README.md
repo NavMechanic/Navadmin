@@ -128,6 +128,34 @@ cd athena_n7_integrated && pip install -r requirements.txt && python -m pytest -
 python scripts/smoke_n7.py          # ₹2894 baseline + ₹260 + ₹157.70 contingency = ₹3311.70; margin 33.7660 %
 ```
 
+## ATHENA N8 — Production Telemetry, Product Genealogy & Lifecycle Intelligence
+
+`athena_n8_integrated/` completes the reference architecture. It holds N0–N7, vendored
+byte-identically, and N8, which runs in six stages:
+
+1. **Genealogy.** It tracks unit and component genealogy against the N3 BOM (exact MPN, lots), N5
+   suppliers and N4 test releases.
+2. **Telemetry.** It imports telemetry files (units, clocks, duplicates) behind N0's new
+   `TELEMETRY_BATCH` gate.
+3. **Warranty / RMA.** It checks duplicate claims and operating hours, and counts unique affected
+   units.
+4. **Anomalies and cohorts.** It flags provisional anomalies and groups units by cohort.
+5. **Policy.** Deterministic rules decide the state, with strict synthetic / production separation.
+6. **Feedback.** After an independent review, it releases **proposal-only** `LIFECYCLE_FEEDBACK` to
+   N2 / N3 / N4 / N5 / N7 through N0.
+
+The cohort, imports and analysis run with `N0_DEMO_API_KEY`; the independent review runs with a
+separate `N0_APPROVER_KEY`. AI hypotheses are validated as untrusted input and never routed.
+
+There is no live MQTT / OPC UA / MES connection, no live inference, no RUL model, no qualification
+claim and no upstream mutation. See
+[athena_n8_integrated/README_N8.md](athena_n8_integrated/README_N8.md).
+
+```bash
+cd athena_n8_integrated && pip install -r requirements.txt && python -m pytest -q
+python scripts/smoke_n8.py          # 4-unit 24 V cohort: 1 provisional anomaly, 1 / 4 affected (fabricated arithmetic)
+```
+
 ## ATHENA data acquisition pipeline
 
 `data_pipeline/` fetches, verifies and formats the 75 N0–N8 sources (SRC-001..SRC-075). It uses

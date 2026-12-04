@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_feedback_record",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "CAPA",
+        "ENGINEERING_RECOMMENDATION",
+        "TEST_RECOMMENDATION",
+        "SUPPLIER_RECOMMENDATION",
+        "COST_REVIEW",
+        "NOTE"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "target_node": {
+      "enum": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N7"
+      ],
+      "title": "Target Node",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 4000,
+      "minLength": 5,
+      "title": "Description",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "minItems": 1,
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "feedback_id": {
+      "title": "Feedback Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "author": {
+      "title": "Author",
+      "type": "string"
+    },
+    "evidence_resolution": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "title": "Evidence Resolution",
+      "type": "object"
+    },
+    "status": {
+      "enum": [
+        "VALIDATED_PENDING_REVIEW",
+        "REJECTED_EVIDENCE_UNRESOLVED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "proposal_only": {
+      "const": true,
+      "default": true,
+      "title": "Proposal Only",
+      "type": "boolean"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assessment_sha256",
+    "kind",
+    "target_node",
+    "title",
+    "description",
+    "evidence_refs",
+    "feedback_id",
+    "tenant_id",
+    "project_id",
+    "assessment_id",
+    "author",
+    "evidence_resolution",
+    "status",
+    "recorded_at"
+  ],
+  "title": "N8FeedbackRecord",
+  "type": "object"
+}

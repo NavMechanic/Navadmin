@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n8_import_batch_record",
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "cohort_id": {
+      "title": "Cohort Id",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "TELEMETRY",
+        "WARRANTY"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "batch_ref": {
+      "title": "Batch Ref",
+      "type": "string"
+    },
+    "data_origin": {
+      "enum": [
+        "SYNTHETIC",
+        "PRODUCTION"
+      ],
+      "title": "Data Origin",
+      "type": "string"
+    },
+    "source_file_sha256": {
+      "title": "Source File Sha256",
+      "type": "string"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "records": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "accepted": {
+      "title": "Accepted",
+      "type": "integer"
+    },
+    "rejected": {
+      "title": "Rejected",
+      "type": "integer"
+    },
+    "rejection_counts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Rejection Counts",
+      "type": "object"
+    },
+    "n0": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "N0"
+    },
+    "status": {
+      "enum": [
+        "ACCEPTED",
+        "PARTIALLY_ACCEPTED",
+        "REFUSED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "imported_by": {
+      "title": "Imported By",
+      "type": "string"
+    },
+    "imported_at": {
+      "format": "date-time",
+      "title": "Imported At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "batch_id",
+    "tenant_id",
+    "project_id",
+    "cohort_id",
+    "kind",
+    "batch_ref",
+    "data_origin",
+    "source_file_sha256",
+    "received_at",
+    "records",
+    "accepted",
+    "rejected",
+    "rejection_counts",
+    "status",
+    "imported_by",
+    "imported_at"
+  ],
+  "title": "N8ImportBatchRecord",
+  "type": "object"
+}

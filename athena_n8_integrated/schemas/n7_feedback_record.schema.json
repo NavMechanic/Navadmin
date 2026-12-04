@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_feedback_record",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "CORRECTION",
+        "NOTE"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "field": {
+      "description": "dotted path of the corrected figure, e.g. cost.contingency",
+      "minLength": 1,
+      "title": "Field",
+      "type": "string"
+    },
+    "original_value": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Original Value"
+    },
+    "corrected_value": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Corrected Value"
+    },
+    "reason": {
+      "minLength": 5,
+      "title": "Reason",
+      "type": "string"
+    },
+    "feedback_id": {
+      "title": "Feedback Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "author": {
+      "title": "Author",
+      "type": "string"
+    },
+    "recorded_at": {
+      "format": "date-time",
+      "title": "Recorded At",
+      "type": "string"
+    },
+    "applied": {
+      "const": false,
+      "default": false,
+      "description": "feedback never alters a stored assessment",
+      "title": "Applied",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "assessment_sha256",
+    "kind",
+    "field",
+    "reason",
+    "feedback_id",
+    "tenant_id",
+    "project_id",
+    "assessment_id",
+    "author",
+    "recorded_at"
+  ],
+  "title": "N7FeedbackRecord",
+  "type": "object"
+}

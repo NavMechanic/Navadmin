@@ -92,6 +92,89 @@ def _n5_handoff(n5, d, prd_req) -> dict:
     return {x["target"]: x for x in h["packages"]}
 
 
+def chain_to_n6(n3, n5, d) -> dict:
+    """N0 → N2 → N3 → N5 → N6 terms → N7 analyze / review → N6 assessment, on the synthetic demo data."""
+    print("ATHENA N7 smoke: SYNTHETIC data, SIMULATED funding (not bank-verified), nonbinding\n")
+    prd_req = n5.design_to_n5(n3, d)
+    pid, prd_id = prd_req["project_id"], prd_req["prd_id"]
+    pk = _n5_handoff(n5, d, prd_req)
+    d.call("post", "/v1/sources/register", "demo.steward", json={
+        "source_id": "SRC-FIN", "tenant_id": "demo", "publisher": "ATHENA N7 (synthetic)", "license": "proprietary",
+        "permitted_use": ["COMMERCIAL", "FINANCE"], "data_origin": "SYNTHETIC"})
+    d.call("post", "/v1/sources/demo/SRC-FIN/approve", "demo.rights",
+           json={"decision": "APPROVED", "reason": "synthetic finance drafts, internal use"})
+
+    terms = d.call("post", "/v1/n6/terms", "demo.co", json={
+        "terms_id": "N6T-DEMO", "project_id": pid, "prd_id": prd_id, "customer_ref": "CUST-SYNTH-01",
+        "currency": "INR", "unit_price": "500", "quantity": 10, "payment_terms": "30% advance, balance on delivery",
+        "receipts": [{"movement_id": "R-ADV", "date": "2027-01-10", "amount": "1500", "milestone": "ADVANCE"},
+                     {"movement_id": "R-DEL", "date": "2027-03-15", "amount": "3500", "milestone": "ON_DELIVERY"}],
+        "synthetic": True}).json()
+    print(f"N6  terms {terms['terms_id']} v{terms['version']}: 10 × {rupees(terms['unit_price'])}, "
+          f"receipts {[r['milestone'] for r in terms['receipts']]}")
+
+    case = {
+        "case_ref": "SMOKE-1", "prd_id": prd_id,
+        "sourcing_handoff": {"artifact_id": pk["N7"]["artifact_id"], "revision": pk["N7"]["revision"]},
+        "n6_terms": {"terms_id": "N6T-DEMO", "version": terms["version"]}, "release_source_id": "SRC-FIN",
+        "development_costs": [_cost("NRE-DESIGN", "NRE_DESIGN", "1000", "N3"),
+                              _cost("VAL-TEST", "VALIDATION_TESTING", "500", "N4")],
+        "manufacturing_costs": [_mfg("EMS", "EMS_ASSEMBLY", "PER_UNIT", "80", 10),
+                                _mfg("TEST", "TESTING", "PER_UNIT", "20", 10),
+                                _mfg("FREIGHT", "FREIGHT", "LOT", "150", 1)],
+        "allowances": [_cost("WARRANTY", "WARRANTY_ALLOWANCE", "100"),
+                       _cost("FINANCING", "FINANCING_ALLOWANCE", "60")],
+        "additional_costs": [_cost("PM", "PROGRAM_MANAGEMENT", "100")],
+        "contingency_rate": "0.05", "target_margin": "0.25",
+        "supplier_payments": [_pay("P-MAT", "MATERIAL", "244.00", "2027-01-15"),
+                              _pay("P-NRE", "NRE-DESIGN", "1000", "2027-01-20"),
+                              _pay("P-PM", "PM", "100", "2027-02-01"), _pay("P-VAL", "VAL-TEST", "500", "2027-02-10"),
+                              _pay("P-EMS", "EMS", "800", "2027-02-25"), _pay("P-TEST", "TEST", "200", "2027-02-25"),
+                              _pay("P-FRT", "FREIGHT", "150", "2027-03-05"),
+                              _pay("P-WAR", "WARRANTY", "100", "2027-03-20"),
+                              _pay("P-FIN", "FINANCING", "60", "2027-03-31")],
+        "funding": {"opening_cash": "2500", "minimum_cash_buffer": "500", "as_of": "2027-01-01", "currency": "INR",
+                    "basis": "SIMULATED", "bank_verified": False, "note": "SIMULATED planning balance"},
+        "stress": {"material_escalation_pct": "10", "non_material_escalation_pct": "5", "customer_delay_days": 30,
+                   "added_costs": [{"cost_id": "S-EXPEDITE", "amount": "120", "date": "2027-03-01",
+                                    "description": "expedite freight (illustrative)"}]},
+        "synthetic": True}
+    a = d.call("post", f"/v1/n7/projects/{pid}/analyze", "demo.fan", json=case).json()
+    c, cash, st = a["cost"], a["cash"], a["stress"]
+    print(f"N7.2 baseline {rupees(c['baseline_cost'])} + additional {rupees(c['additional_costs'])} + contingency "
+          f"{rupees(c['contingency'])} = revised {rupees(c['revised_cost'])}")
+    print(f"     revenue {rupees(c['revenue'])} → contribution margin {c['contribution_margin_pct']} % "
+          f"(policy ≥ {c['min_margin_policy_pct']} %); P_min {rupees(c['p_min_unit'])} per unit at "
+          f"{Decimal(c['target_margin']) * 100:.0f} % target")
+    print(f"N7.3 SIMULATED cash: opening {rupees(cash['opening_cash'])}, buffer {rupees(cash['minimum_cash_buffer'])} "
+          f"→ minimum {rupees(cash['min_balance'])} on {cash['min_balance_date']} (bank_verified="
+          f"{cash['bank_verified']})")
+    print(f"N7.4 illustrative stress minimum {rupees(st['min_balance'])} on {st['min_balance_date']}, breach "
+          f"{st['breach']}, stressed margin {st['contribution_margin_pct']} %")
+    print(f"N7.5 state {a['state']} (assessment {a['assessment_sha256'][:16]}…)")
+
+    rv = d.call("post", f"/v1/n7/projects/{pid}/review", "demo.fap", json={
+        "assessment_sha256": a["assessment_sha256"], "decision": "APPROVED",
+        "reason": "synthetic figures recomputed; simulated funding acknowledged"}).json()
+    dos = rv["dossier"]
+    print(f"N7.6 independent review by demo.fap → {dos['artifact_id']}@{dos['revision']} N0 {dos['n0_decision']} "
+          f"→ {dos['status']} to N6 only")
+    n6 = d.call("post", f"/v1/n6/projects/{pid}/assess", "demo.co", json={"terms_id": "N6T-DEMO"}).json()
+    print(f"N6  cost basis {n6['cost_basis']}: project cost {rupees(n6['project_cost'])}, margin "
+          f"{n6['contribution_margin_pct']} %, floor {rupees(n6['p_min_unit'])}/unit → {n6['status']} (nonbinding)")
+    summary = {"project_id": pid, "prd_id": prd_id, "n5_packages": pk, "state": a["state"],
+               "assessment_sha256": a["assessment_sha256"],
+               "revised_cost": c["revised_cost"], "contribution_margin_pct": c["contribution_margin_pct"],
+               "min_balance": cash["min_balance"], "stress_min_balance": st["min_balance"],
+               "dossier": {"artifact": f"{dos['artifact_id']}@{dos['revision']}", "status": dos["status"],
+                           "n0_decision": dos["n0_decision"]},
+               "n6": {"cost_basis": n6["cost_basis"], "status": n6["status"]},
+               "synthetic": a["synthetic_draft"], "bank_verified": cash["bank_verified"],
+               "funding_basis": cash["funding_basis"], "binding": False}
+    print(f"\n{a['funding_label']}\n{a['nonbinding_scope']}")
+    return summary
+
+
 def run(workdir: Path) -> dict:
     n5 = _n5_demo()
     n3 = n5._n3_demo()
@@ -105,84 +188,7 @@ def run(workdir: Path) -> dict:
                      n4_settings=N4Settings(), n5_settings=N5Settings(), n7_settings=N7Settings())
     try:
         d = n3.Demo(TestClient(app))
-        print("ATHENA N7 smoke: SYNTHETIC data, SIMULATED funding (not bank-verified), nonbinding\n")
-        prd_req = n5.design_to_n5(n3, d)
-        pid, prd_id = prd_req["project_id"], prd_req["prd_id"]
-        pk = _n5_handoff(n5, d, prd_req)
-        d.call("post", "/v1/sources/register", "demo.steward", json={
-            "source_id": "SRC-FIN", "tenant_id": "demo", "publisher": "ATHENA N7 (synthetic)", "license": "proprietary",
-            "permitted_use": ["COMMERCIAL", "FINANCE"], "data_origin": "SYNTHETIC"})
-        d.call("post", "/v1/sources/demo/SRC-FIN/approve", "demo.rights",
-               json={"decision": "APPROVED", "reason": "synthetic finance drafts, internal use"})
-
-        terms = d.call("post", "/v1/n6/terms", "demo.co", json={
-            "terms_id": "N6T-DEMO", "project_id": pid, "prd_id": prd_id, "customer_ref": "CUST-SYNTH-01",
-            "currency": "INR", "unit_price": "500", "quantity": 10, "payment_terms": "30% advance, balance on delivery",
-            "receipts": [{"movement_id": "R-ADV", "date": "2027-01-10", "amount": "1500", "milestone": "ADVANCE"},
-                         {"movement_id": "R-DEL", "date": "2027-03-15", "amount": "3500", "milestone": "ON_DELIVERY"}],
-            "synthetic": True}).json()
-        print(f"N6  terms {terms['terms_id']} v{terms['version']}: 10 × {rupees(terms['unit_price'])}, "
-              f"receipts {[r['milestone'] for r in terms['receipts']]}")
-
-        case = {
-            "case_ref": "SMOKE-1", "prd_id": prd_id,
-            "sourcing_handoff": {"artifact_id": pk["N7"]["artifact_id"], "revision": pk["N7"]["revision"]},
-            "n6_terms": {"terms_id": "N6T-DEMO", "version": terms["version"]}, "release_source_id": "SRC-FIN",
-            "development_costs": [_cost("NRE-DESIGN", "NRE_DESIGN", "1000", "N3"),
-                                  _cost("VAL-TEST", "VALIDATION_TESTING", "500", "N4")],
-            "manufacturing_costs": [_mfg("EMS", "EMS_ASSEMBLY", "PER_UNIT", "80", 10),
-                                    _mfg("TEST", "TESTING", "PER_UNIT", "20", 10),
-                                    _mfg("FREIGHT", "FREIGHT", "LOT", "150", 1)],
-            "allowances": [_cost("WARRANTY", "WARRANTY_ALLOWANCE", "100"),
-                           _cost("FINANCING", "FINANCING_ALLOWANCE", "60")],
-            "additional_costs": [_cost("PM", "PROGRAM_MANAGEMENT", "100")],
-            "contingency_rate": "0.05", "target_margin": "0.25",
-            "supplier_payments": [_pay("P-MAT", "MATERIAL", "244.00", "2027-01-15"),
-                                  _pay("P-NRE", "NRE-DESIGN", "1000", "2027-01-20"),
-                                  _pay("P-PM", "PM", "100", "2027-02-01"), _pay("P-VAL", "VAL-TEST", "500", "2027-02-10"),
-                                  _pay("P-EMS", "EMS", "800", "2027-02-25"), _pay("P-TEST", "TEST", "200", "2027-02-25"),
-                                  _pay("P-FRT", "FREIGHT", "150", "2027-03-05"),
-                                  _pay("P-WAR", "WARRANTY", "100", "2027-03-20"),
-                                  _pay("P-FIN", "FINANCING", "60", "2027-03-31")],
-            "funding": {"opening_cash": "2500", "minimum_cash_buffer": "500", "as_of": "2027-01-01", "currency": "INR",
-                        "basis": "SIMULATED", "bank_verified": False, "note": "SIMULATED planning balance"},
-            "stress": {"material_escalation_pct": "10", "non_material_escalation_pct": "5", "customer_delay_days": 30,
-                       "added_costs": [{"cost_id": "S-EXPEDITE", "amount": "120", "date": "2027-03-01",
-                                        "description": "expedite freight (illustrative)"}]},
-            "synthetic": True}
-        a = d.call("post", f"/v1/n7/projects/{pid}/analyze", "demo.fan", json=case).json()
-        c, cash, st = a["cost"], a["cash"], a["stress"]
-        print(f"N7.2 baseline {rupees(c['baseline_cost'])} + additional {rupees(c['additional_costs'])} + contingency "
-              f"{rupees(c['contingency'])} = revised {rupees(c['revised_cost'])}")
-        print(f"     revenue {rupees(c['revenue'])} → contribution margin {c['contribution_margin_pct']} % "
-              f"(policy ≥ {c['min_margin_policy_pct']} %); P_min {rupees(c['p_min_unit'])} per unit at "
-              f"{Decimal(c['target_margin']) * 100:.0f} % target")
-        print(f"N7.3 SIMULATED cash: opening {rupees(cash['opening_cash'])}, buffer {rupees(cash['minimum_cash_buffer'])} "
-              f"→ minimum {rupees(cash['min_balance'])} on {cash['min_balance_date']} (bank_verified="
-              f"{cash['bank_verified']})")
-        print(f"N7.4 illustrative stress minimum {rupees(st['min_balance'])} on {st['min_balance_date']}, breach "
-              f"{st['breach']}, stressed margin {st['contribution_margin_pct']} %")
-        print(f"N7.5 state {a['state']} (assessment {a['assessment_sha256'][:16]}…)")
-
-        rv = d.call("post", f"/v1/n7/projects/{pid}/review", "demo.fap", json={
-            "assessment_sha256": a["assessment_sha256"], "decision": "APPROVED",
-            "reason": "synthetic figures recomputed; simulated funding acknowledged"}).json()
-        dos = rv["dossier"]
-        print(f"N7.6 independent review by demo.fap → {dos['artifact_id']}@{dos['revision']} N0 {dos['n0_decision']} "
-              f"→ {dos['status']} to N6 only")
-        n6 = d.call("post", f"/v1/n6/projects/{pid}/assess", "demo.co", json={"terms_id": "N6T-DEMO"}).json()
-        print(f"N6  cost basis {n6['cost_basis']}: project cost {rupees(n6['project_cost'])}, margin "
-              f"{n6['contribution_margin_pct']} %, floor {rupees(n6['p_min_unit'])}/unit → {n6['status']} (nonbinding)")
-        summary = {"project_id": pid, "state": a["state"], "assessment_sha256": a["assessment_sha256"],
-                   "revised_cost": c["revised_cost"], "contribution_margin_pct": c["contribution_margin_pct"],
-                   "min_balance": cash["min_balance"], "stress_min_balance": st["min_balance"],
-                   "dossier": {"artifact": f"{dos['artifact_id']}@{dos['revision']}", "status": dos["status"],
-                               "n0_decision": dos["n0_decision"]},
-                   "n6": {"cost_basis": n6["cost_basis"], "status": n6["status"]},
-                   "synthetic": a["synthetic_draft"], "bank_verified": cash["bank_verified"],
-                   "funding_basis": cash["funding_basis"], "binding": False}
-        print(f"\n{a['funding_label']}\n{a['nonbinding_scope']}")
-        return summary
+        return chain_to_n6(n3, n5, d)
     finally:
         app.state.n3.worker.shutdown()
 
