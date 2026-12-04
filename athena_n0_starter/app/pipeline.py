@@ -32,6 +32,7 @@ from .models import (REQUIREMENT_LISTS, Artifact, AuditEventOut, EvaluateRequest
 from .parsing import DoclingAdapter, ParseError, PresidioAdapter
 from .repository import Repository, dump, new_id
 from .rules import (VALIDATOR_VERSION, Findings, allowed_destinations, canonical_json, check_clearance, classify,
+                    finance_checks,
                     consistency_checks, decide, design_checks, derive_values, evaluate_rights, evidence_checks, explain,
                     freshness_checks, hard_policy_checks, market_checks, missing_specs, normalize_requirements,
                     normalize_revision, physics_checks, provenance_checks, quality_score, revision_order,
@@ -335,6 +336,7 @@ class N0Pipeline:
         verification_checks(a, f)
         sourcing_checks(a, f, ctx.now, self._pinned_payload(repo, a, "bom_ref"),
                         lambda sid: (src.approval_status if (src := repo.get_source(a.tenant_id, sid)) else None))
+        finance_checks(a, f, self._pinned_payload(repo, a, "sourcing_ref"))
         f.ran("duplicate_content")
         dupes = repo.same_content_elsewhere(a.tenant_id, a.artifact_id, ctx.payload_sha256)
         if dupes:

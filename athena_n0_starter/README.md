@@ -161,6 +161,23 @@ Errors are `{"detail": {"code": ..., "message": ...}}`. Refusals are audited as 
   Every handoff release re-checks the artifact's own source and its rights dependencies
   (`SOURCE_RIGHTS_REVOKED`). Uploads also recognise X12 (`application/edi-x12`) and EDIFACT
   interchanges.
+- the finance type `FINANCE_DOSSIER` (N7 → N6 commercial review **only**; purpose COMMERCIAL routes to
+  N6, FINANCE to nothing). N0 recomputes every figure with the shared exact-`Decimal` finance helpers in
+  `app.rules` (`contingency_amount`, `revised_cost`, `contribution_margin_pct`, `minimum_selling_price`,
+  `daily_cash`, `minimum_balance`, `stress_movements`) and checks it (`N0-FIN-001..011`):
+  - Revised Cost = Baseline + Additional + Contingency; Margin % = (Revenue − Revised) / Revenue × 100;
+    P_min = Project Cost / (1 − Target Margin), rounded **up** to cents;
+  - the minimum end-of-day cash balance over every receipt / payment date against the buffer, and the
+    illustrative stress scenario against the same buffer;
+  - receipts ≤ revenue and payments = baseline + additional cost;
+  - funding must be `SIMULATED` with `bank_verified: false` (`BANK_VERIFICATION_CLAIMED`), the
+    nonbinding / simulated-funding labels must be present, `binding` must be false and the target N6
+    (`BINDING_COMMITMENT_PROHIBITED`);
+  - state `INTERNAL_FINANCE_DRAFT_READY`, approver separate from every preparer;
+  - the pinned N5 SOURCING_HANDOFF to N7 (material baseline, BOM, quantity).
+
+  Explicitly synthetic dossiers pass at CONCEPT stage (never PROTOTYPE or later) and stay simulated;
+  no FINANCE_DOSSIER can be routed to procurement or a bid release.
 - `openapi.json`
 
 ```bash
@@ -234,6 +251,7 @@ python -m pytest -q
 | `tests/test_design_artifacts.py` | DESIGN_RELEASE for all three scopes passes and routes to N4; the hard design policies BLOCK; CAE rework cases; unversioned files; BOM revision drift and line checks; EDA MIME sniffing; PRD checks from N2 |
 | `tests/test_verification_artifacts.py` | guard-band cases incl. 24.48 ± 0.05 V vs 24.5 V → INDETERMINATE; VERIFICATION_RELEASE routes to N8 / N6 / N7 by purpose; every N0-VER block; synthetic-as-physical; attribute inspections; research-only reliability and licensed AP accepted; PRD hazard references; Parquet sniffing |
 | `tests/test_sourcing_artifacts.py` | Q_order ceiling / MOQ / pack cases; price-break selection; exact Decimal (₹142 + ₹102 = ₹244); MPN normalisation; SOURCING_HANDOFF routes to N6 / N7; every N0-PRC block; FX assumptions; DNP lines; source-rights revocation (listeners, release refusal, failing listener); EDI sniffing |
+| `tests/test_finance_artifacts.py` | revised cost / margin / P_min (rounded up) math; same-day cash netting and the opening-balance minimum; stress escalation, delay and added costs; FINANCE_DOSSIER routes only to N6; every N0-FIN block; recompute mismatches; synthetic drafts (CONCEPT passes, PROTOTYPE blocks) |
 
 ## Not verified here
 

@@ -1,0 +1,675 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_finance_case",
+  "$defs": {
+    "ArtifactRef": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "revision": {
+          "title": "Revision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "revision"
+      ],
+      "title": "ArtifactRef",
+      "type": "object"
+    },
+    "CashMovement": {
+      "additionalProperties": false,
+      "description": "A dated receipt (IN, from the N6 customer schedule) or payment (OUT, supplier / project).",
+      "properties": {
+        "movement_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Movement Id",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "IN",
+            "OUT"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "cost_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "OUT: MATERIAL or the cost_id this pays",
+          "title": "Cost Ref"
+        },
+        "counterparty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Counterparty"
+        },
+        "milestone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Milestone"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        }
+      },
+      "required": [
+        "movement_id",
+        "direction",
+        "date",
+        "amount",
+        "currency"
+      ],
+      "title": "N7CashMovement",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "N0_ARTIFACT",
+            "DOCUMENT_SHA256",
+            "N5_QUOTE",
+            "INTERNAL_ESTIMATE"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "description": "ARTIFACT_ID@REVISION, a document name, a quote id …",
+          "minLength": 3,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Funding": {
+      "additionalProperties": false,
+      "properties": {
+        "opening_cash": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Opening Cash"
+        },
+        "minimum_cash_buffer": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Minimum Cash Buffer"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "basis": {
+          "default": "SIMULATED",
+          "enum": [
+            "SIMULATED",
+            "BANK_CONFIRMED"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "bank_verified": {
+          "default": false,
+          "title": "Bank Verified",
+          "type": "boolean"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "opening_cash",
+        "minimum_cash_buffer",
+        "as_of",
+        "currency"
+      ],
+      "title": "Funding",
+      "type": "object"
+    },
+    "IncrementalCost": {
+      "additionalProperties": false,
+      "description": "One separately evidenced cost entry: NRE / engineering (N3 / N4), warranty or financing\nallowance, or another added cost. Never merged with other categories.",
+      "properties": {
+        "cost_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Cost Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "NRE_DESIGN",
+            "NRE_TOOLING",
+            "ENGINEERING_LABOR",
+            "VALIDATION_TESTING",
+            "CERTIFICATION",
+            "WARRANTY_ALLOWANCE",
+            "FINANCING_ALLOWANCE",
+            "OTHER_ADDITIONAL",
+            "FREIGHT_EXTRA",
+            "CUSTOMS_BROKERAGE",
+            "PROGRAM_MANAGEMENT"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "source_node": {
+          "enum": [
+            "N2",
+            "N3",
+            "N4",
+            "N5",
+            "N6",
+            "N7",
+            "INTERNAL"
+          ],
+          "title": "Source Node",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 3,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cost_id",
+        "category",
+        "amount",
+        "currency",
+        "source_node",
+        "description",
+        "evidence"
+      ],
+      "title": "N7IncrementalCost",
+      "type": "object"
+    },
+    "ManufacturingCost": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Cost Id",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "EMS_ASSEMBLY",
+            "TESTING",
+            "FREIGHT",
+            "PACKAGING",
+            "OTHER"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "PER_UNIT",
+            "LOT"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "unit_amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Unit Amount"
+        },
+        "quantity": {
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Total"
+        },
+        "currency": {
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "source_node": {
+          "default": "N5",
+          "enum": [
+            "N2",
+            "N3",
+            "N4",
+            "N5",
+            "N6",
+            "N7",
+            "INTERNAL"
+          ],
+          "title": "Source Node",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 3,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "cost_id",
+        "category",
+        "basis",
+        "unit_amount",
+        "quantity",
+        "total",
+        "currency",
+        "description",
+        "evidence"
+      ],
+      "title": "N7ManufacturingCost",
+      "type": "object"
+    },
+    "StressAddedCost": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+          "title": "Cost Id",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 3,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cost_id",
+        "amount",
+        "date",
+        "description"
+      ],
+      "title": "StressAddedCost",
+      "type": "object"
+    },
+    "StressAssumptions": {
+      "additionalProperties": false,
+      "properties": {
+        "material_escalation_pct": {
+          "anyOf": [
+            {
+              "maximum": 500.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Material Escalation Pct"
+        },
+        "non_material_escalation_pct": {
+          "anyOf": [
+            {
+              "maximum": 500.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Non Material Escalation Pct"
+        },
+        "customer_delay_days": {
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Customer Delay Days",
+          "type": "integer"
+        },
+        "added_costs": {
+          "items": {
+            "$ref": "#/$defs/StressAddedCost"
+          },
+          "title": "Added Costs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "material_escalation_pct",
+        "non_material_escalation_pct",
+        "customer_delay_days"
+      ],
+      "title": "N7StressAssumptions",
+      "type": "object"
+    },
+    "TermsRef": {
+      "additionalProperties": false,
+      "properties": {
+        "terms_id": {
+          "title": "Terms Id",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "terms_id",
+        "version"
+      ],
+      "title": "TermsRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "case_ref": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Case Ref",
+      "type": "string"
+    },
+    "prd_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Prd Id",
+      "type": "string"
+    },
+    "sourcing_handoff": {
+      "$ref": "#/$defs/ArtifactRef",
+      "description": "the N5 SOURCING_HANDOFF released to N7"
+    },
+    "n6_terms": {
+      "$ref": "#/$defs/TermsRef",
+      "description": "the N6 customer price and payment schedule"
+    },
+    "release_source_id": {
+      "description": "SourceRecord permitting COMMERCIAL for the N6 dossier",
+      "title": "Release Source Id",
+      "type": "string"
+    },
+    "development_costs": {
+      "items": {
+        "$ref": "#/$defs/IncrementalCost"
+      },
+      "title": "Development Costs",
+      "type": "array"
+    },
+    "manufacturing_costs": {
+      "items": {
+        "$ref": "#/$defs/ManufacturingCost"
+      },
+      "title": "Manufacturing Costs",
+      "type": "array"
+    },
+    "allowances": {
+      "description": "warranty / financing, separately",
+      "items": {
+        "$ref": "#/$defs/IncrementalCost"
+      },
+      "title": "Allowances",
+      "type": "array"
+    },
+    "additional_costs": {
+      "items": {
+        "$ref": "#/$defs/IncrementalCost"
+      },
+      "title": "Additional Costs",
+      "type": "array"
+    },
+    "contingency_rate": {
+      "anyOf": [
+        {
+          "maximum": 0.5,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "default": "0",
+      "title": "Contingency Rate"
+    },
+    "target_margin": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 0.95,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Margin"
+    },
+    "supplier_payments": {
+      "items": {
+        "$ref": "#/$defs/CashMovement"
+      },
+      "minItems": 1,
+      "title": "Supplier Payments",
+      "type": "array"
+    },
+    "funding": {
+      "$ref": "#/$defs/Funding"
+    },
+    "stress": {
+      "$ref": "#/$defs/StressAssumptions"
+    },
+    "synthetic": {
+      "default": false,
+      "description": "explicitly labelled synthetic / demo draft",
+      "title": "Synthetic",
+      "type": "boolean"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "case_ref",
+    "prd_id",
+    "sourcing_handoff",
+    "n6_terms",
+    "release_source_id",
+    "supplier_payments",
+    "funding",
+    "stress"
+  ],
+  "title": "N7FinanceCase",
+  "type": "object"
+}

@@ -4853,7 +4853,8 @@
               "DESIGN_RELEASE",
               "BOM_RELEASE",
               "VERIFICATION_RELEASE",
-              "SOURCING_HANDOFF"
+              "SOURCING_HANDOFF",
+              "FINANCE_DOSSIER"
             ],
             "title": "Artifact Type"
           },

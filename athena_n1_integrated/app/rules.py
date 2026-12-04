@@ -18,8 +18,8 @@ import json
 import math
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from datetime import date, datetime, timedelta
+from decimal import ROUND_HALF_UP, ROUND_UP, Decimal, InvalidOperation
 from typing import Any, Callable, Iterable, Optional
 
 from jsonschema import Draft202012Validator
@@ -140,6 +140,18 @@ _CATALOG = [
     ("N0-PRC-009", "SUPPLIER_NOT_APPROVED", "BLOCK", "SOURCING", "N0.5", "a selected supplier lacks an APPROVED qualification"),
     ("N0-PRC-010", "FX_ASSUMPTION_MISSING", "BLOCK", "SOURCING", "N0.5", "a foreign-currency line without a matching FX assumption"),
     ("N0-PRC-011", "LINE_UNSOURCED", "BLOCK", "SOURCING", "N0.5", "a BOM line has no sourced offer in the handoff"),
+    # finance dossiers (N7 → N6): every figure is recomputed here; simulated funding is never bank-confirmed
+    ("N0-FIN-001", "BANK_VERIFICATION_CLAIMED", "BLOCK", "CLAIMS", "N0.5", "finance data claims bank-verified / bank-confirmed funds"),
+    ("N0-FIN-002", "FINANCE_RECOMPUTE_MISMATCH", "BLOCK", "FINANCE", "N0.5", "revised cost, margin, price floor or cash balance disagrees with N0's recomputation"),
+    ("N0-FIN-003", "MARGIN_BELOW_POLICY", "BLOCK", "FINANCE", "N0.5", "contribution margin below the internal policy minimum"),
+    ("N0-FIN-004", "CASH_BUFFER_BREACH", "BLOCK", "FINANCE", "N0.5", "the cash balance falls below the required buffer"),
+    ("N0-FIN-005", "STRESS_BUFFER_BREACH", "BLOCK", "FINANCE", "N0.5", "the stress scenario breaches the cash buffer"),
+    ("N0-FIN-006", "RECEIPTS_EXCEED_REVENUE", "BLOCK", "FINANCE", "N0.5", "scheduled customer receipts exceed planned revenue"),
+    ("N0-FIN-007", "CASH_SCHEDULE_INCOMPLETE", "BLOCK", "FINANCE", "N0.5", "planned costs are not fully represented in the payment schedule"),
+    ("N0-FIN-008", "FINANCE_STATE_NOT_READY", "BLOCK", "FINANCE", "N0.5", "only INTERNAL_FINANCE_DRAFT_READY dossiers may be released"),
+    ("N0-FIN-009", "NONBINDING_SCOPE_MISSING", "BLOCK", "CLAIMS", "N0.5", "dossier not labelled as an internal, nonbinding finance draft with simulated funding"),
+    ("N0-FIN-010", "BINDING_COMMITMENT_PROHIBITED", "BLOCK", "CLAIMS", "N0.5", "finance dossier presented as binding or routed beyond N6 commercial review"),
+    ("N0-FIN-011", "FINANCE_INPUT_UNLOCKED", "BLOCK", "REVISION_CONTROL", "N0.5", "sourcing / BOM inputs are not the pinned, current N5 handoff"),
     # N0.5 hard policy
     ("N0-SYN-001", "SYNTHETIC_AS_REAL", "BLOCK", "SYNTHETIC", "N0.5", "synthetic data presented as real"),
     ("N0-SYN-002", "SYNTHETIC_STAGE_GATE", "BLOCK", "SYNTHETIC", "N0.5", "synthetic data beyond CONCEPT stage"),
@@ -156,7 +168,7 @@ assert len(RULES) == len(_CATALOG)
 HARD_POLICY_CATEGORIES = {"AUTHORIZATION", "TENANT_ISOLATION", "RIGHTS", "IP_LICENSING", "CONFIDENTIALITY",
                           "INTEGRITY", "REVISION_CONTROL", "SYNTHETIC", "CALIBRATION", "SAFETY", "STAGE_GATE",
                           "SAM_INTEGRITY", "DESIGN_INTEGRITY", "METROLOGY", "VERIFICATION", "CLAIMS",
-                          "SOURCING"}
+                          "SOURCING", "FINANCE"}
 _DIGEST = hashlib.sha256(json.dumps(_CATALOG).encode()).hexdigest()[:12]
 VALIDATOR_VERSION = f"n0-validator/1.0.0+rules.{_DIGEST}"
 
@@ -542,7 +554,8 @@ _SIGNATURES = [("RFQ", {"rfq_id", "requirements"}), ("DATASHEET", {"part_number"
                ("SAM_EVIDENCE", {"report_id", "verified_items"}), ("PRD", {"prd_id", "design_constraints"}),
                ("DESIGN_RELEASE", {"release_id", "scope", "files"}), ("BOM_RELEASE", {"release_id", "items"}),
                ("VERIFICATION_RELEASE", {"release_id", "verification_status", "traceability"}),
-               ("SOURCING_HANDOFF", {"handoff_id", "lines", "indicative_scope"})]
+               ("SOURCING_HANDOFF", {"handoff_id", "lines", "indicative_scope"}),
+               ("FINANCE_DOSSIER", {"dossier_id", "revised_cost", "cash"})]
 
 
 def classify(payload: dict) -> Optional[str]:
@@ -979,6 +992,180 @@ def sourcing_checks(artifact: Artifact, f: Findings, now: datetime, bom_payload:
         f.add("MPN_NOT_EXACT", f"handoff line {extra} is not a sourcing line of BOM {ref}", "payload.lines")
 
 
+# ----------------------------------------------------------------------------------------------
+# finance math, shared by N7 (which computes) and N0 (which recomputes). Sums are exact; only
+# divisions are quantised: money to cents (HALF_UP; price floors round UP so they never undercut
+# the target margin) and percentages to 4 decimals (HALF_UP).
+# ----------------------------------------------------------------------------------------------
+MONEY_QUANTUM = Decimal("0.01")
+PCT_QUANTUM = Decimal("0.0001")
+
+
+def contingency_amount(base: Decimal, rate: Decimal) -> Decimal:
+    return (base * rate).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP)
+
+
+def revised_cost(baseline: Decimal, additional: Decimal, contingency: Decimal) -> Decimal:
+    """Revised Cost = Baseline Cost + Additional Costs + Contingency."""
+    return baseline + additional + contingency
+
+
+def contribution_margin_pct(revenue: Decimal, cost: Decimal) -> Decimal:
+    """(Revenue - Revised Cost) / Revenue × 100, to 4 decimals."""
+    if revenue <= 0:
+        raise ValueError("revenue must be positive")
+    return ((revenue - cost) / revenue * 100).quantize(PCT_QUANTUM, rounding=ROUND_HALF_UP)
+
+
+def minimum_selling_price(project_cost: Decimal, target_margin: Decimal, quantity: int = 1) -> Decimal:
+    """P_min = Project Cost / (1 - Target Margin), per ``quantity`` units, rounded UP to cents."""
+    if not (Decimal(0) <= target_margin < 1) or quantity < 1:
+        raise ValueError("target margin must be in [0, 1) and quantity ≥ 1")
+    return (project_cost / Decimal(quantity) / (1 - target_margin)).quantize(MONEY_QUANTUM, rounding=ROUND_UP)
+
+
+def _mv(m: Any, key: str) -> Any:
+    return m.get(key) if isinstance(m, dict) else getattr(m, key, None)
+
+
+def _as_date(v: Any) -> Optional[date]:
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    try:
+        return date.fromisoformat(str(v)[:10])
+    except ValueError:
+        return None
+
+
+def daily_cash(opening: Decimal, movements: Iterable[Any]) -> list[dict]:
+    """End-of-day balances on every date that has a receipt or payment (same-day netting, no intraday
+    modelling). Each row: date, inflow, outflow, net, balance."""
+    days: dict[date, list[Decimal]] = {}
+    for m in movements:
+        d, amt = _as_date(_mv(m, "date")), _dec(_mv(m, "amount"))
+        if d is None or amt is None:
+            raise ValueError(f"cash movement without a valid date / amount: {m!r}")
+        io = days.setdefault(d, [Decimal(0), Decimal(0)])
+        io[0 if _mv(m, "direction") == "IN" else 1] += amt
+    bal, rows = opening, []
+    for d in sorted(days):
+        inflow, outflow = days[d]
+        bal = bal + inflow - outflow
+        rows.append({"date": d, "inflow": inflow, "outflow": outflow, "net": inflow - outflow, "balance": bal})
+    return rows
+
+
+def minimum_balance(opening: Decimal, movements: Iterable[Any], as_of: date) -> tuple[Decimal, date]:
+    """Lowest end-of-day balance, counting the opening balance on ``as_of``; ties → the earliest date."""
+    points = [(opening, as_of)] + [(r["balance"], r["date"]) for r in daily_cash(opening, movements)]
+    return min(points)
+
+
+def stress_movements(movements: Iterable[Any], material_pct: Decimal, non_material_pct: Decimal, delay_days: int,
+                     added: Iterable[Any] = ()) -> list[dict]:
+    """Illustrative stress: MATERIAL payments × (1 + m %), other payments × (1 + n %), customer receipts
+    delayed by ``delay_days``, plus the added costs as extra payments (not escalated again). Exact
+    Decimal, no rounding."""
+    out = []
+    for m in movements:
+        direction, amt, d = _mv(m, "direction"), _dec(_mv(m, "amount")), _as_date(_mv(m, "date"))
+        if direction == "IN":
+            out.append({"date": d + timedelta(days=delay_days), "direction": "IN", "amount": amt})
+            continue
+        pct = material_pct if _mv(m, "cost_class") == "MATERIAL" else non_material_pct
+        out.append({"date": d, "direction": "OUT", "amount": amt * (1 + pct / 100)})
+    for a in added:
+        out.append({"date": _as_date(_mv(a, "date")), "direction": "OUT", "amount": _dec(_mv(a, "amount"))})
+    return out
+
+
+def finance_checks(artifact: Artifact, f: Findings, sourcing_payload: Optional[dict]) -> None:
+    """N0 release policy for N7 finance dossiers: every figure is recomputed with the shared helpers."""
+    if artifact.artifact_type != "FINANCE_DOSSIER":
+        return
+    from .models import NONBINDING_FINANCE_LABEL, SIMULATED_FUNDING_LABEL
+    f.ran("finance_policy")
+    p = artifact.payload
+    cash, stress = p.get("cash") or {}, p.get("stress") or {}
+    if cash.get("bank_verified") is not False or cash.get("funding_basis") != "SIMULATED":
+        f.add("BANK_VERIFICATION_CLAIMED", "N7 has no bank integration: funding must be SIMULATED and bank_verified "
+                                           "false", "payload.cash")
+    if p.get("binding") is not False or p.get("target") != "N6":
+        f.add("BINDING_COMMITMENT_PROHIBITED", "a finance dossier is a nonbinding input to N6 commercial review only",
+              "payload.binding")
+    if p.get("nonbinding_scope") != NONBINDING_FINANCE_LABEL or cash.get("funding_label") != SIMULATED_FUNDING_LABEL:
+        f.add("NONBINDING_SCOPE_MISSING", "the dossier must carry the nonbinding and simulated-funding labels",
+              "payload.nonbinding_scope")
+    if p.get("state") != "INTERNAL_FINANCE_DRAFT_READY":
+        f.add("FINANCE_STATE_NOT_READY", f"state is {p.get('state')}", "payload.state")
+    if not p.get("approved_by") or p.get("approved_by") in (p.get("prepared_by") or []):
+        f.add("SEPARATION_OF_DUTIES", "the finance approver must be separate from every preparer", "payload.approved_by")
+    d = {k: _dec(p.get(k)) for k in ("material_baseline", "development_total", "manufacturing_total", "baseline_cost",
+                                    "additional_costs", "contingency_rate", "contingency", "revised_cost", "revenue",
+                                    "contribution_margin_pct", "target_margin", "min_margin_policy_pct",
+                                    "p_min_project", "p_min_unit", "unit_price")}
+    qty = p.get("quantity") if isinstance(p.get("quantity"), int) else None
+    problems = []
+    try:
+        if d["baseline_cost"] != d["material_baseline"] + d["development_total"] + d["manufacturing_total"]:
+            problems.append("baseline cost ≠ material + development + manufacturing")
+        if d["contingency"] != contingency_amount(d["baseline_cost"] + d["additional_costs"], d["contingency_rate"]):
+            problems.append("contingency ≠ rate × (baseline + additional)")
+        rc = revised_cost(d["baseline_cost"], d["additional_costs"], d["contingency"])
+        if d["revised_cost"] != rc:
+            problems.append(f"revised cost {d['revised_cost']} ≠ {rc}")
+        if qty is None or d["revenue"] != d["unit_price"] * qty:
+            problems.append("revenue ≠ unit price × quantity")
+        margin = contribution_margin_pct(d["revenue"], rc)
+        if d["contribution_margin_pct"] != margin:
+            problems.append(f"contribution margin {d['contribution_margin_pct']} ≠ {margin}")
+        if d["p_min_project"] != minimum_selling_price(rc, d["target_margin"]) or \
+                d["p_min_unit"] != minimum_selling_price(rc, d["target_margin"], qty):
+            problems.append("price floor ≠ project cost / (1 - target margin)")
+        if margin < d["min_margin_policy_pct"]:
+            f.add("MARGIN_BELOW_POLICY", f"margin {margin} % < policy {d['min_margin_policy_pct']} %",
+                  "payload.contribution_margin_pct")
+        moves = cash.get("movements") or []
+        opening, buffer = _dec(cash.get("opening_cash")), _dec(cash.get("minimum_cash_buffer"))
+        as_of = _as_date(cash.get("as_of"))
+        low, low_date = minimum_balance(opening, moves, as_of)
+        if _dec(cash.get("min_balance")) != low or _as_date(cash.get("min_balance_date")) != low_date:
+            problems.append(f"minimum cash balance {cash.get('min_balance')} ≠ {low} on {low_date}")
+        if low < buffer:
+            f.add("CASH_BUFFER_BREACH", f"minimum balance {low} on {low_date} < buffer {buffer}", "payload.cash")
+        receipts = sum((_dec(m.get("amount")) for m in moves if m.get("direction") == "IN"), Decimal(0))
+        if receipts > d["revenue"]:
+            f.add("RECEIPTS_EXCEED_REVENUE", f"receipts {receipts} > revenue {d['revenue']}", "payload.cash.movements")
+        payments = sum((_dec(m.get("amount")) for m in moves if m.get("direction") == "OUT"), Decimal(0))
+        if payments != d["baseline_cost"] + d["additional_costs"]:
+            f.add("CASH_SCHEDULE_INCOMPLETE", f"payments {payments} ≠ planned cost "
+                                              f"{d['baseline_cost'] + d['additional_costs']}", "payload.cash.movements")
+        a = stress.get("assumptions") or {}
+        smoves = stress_movements(moves, _dec(a.get("material_escalation_pct")), _dec(a.get("non_material_escalation_pct")),
+                                  int(a.get("customer_delay_days") or 0), a.get("added_costs") or [])
+        slow, slow_date = minimum_balance(opening, smoves, as_of)
+        if _dec(stress.get("min_balance")) != slow or _as_date(stress.get("min_balance_date")) != slow_date:
+            problems.append(f"stress minimum balance {stress.get('min_balance')} ≠ {slow}")
+        if slow < buffer:
+            f.add("STRESS_BUFFER_BREACH", f"stressed minimum balance {slow} on {slow_date} < buffer {buffer}",
+                  "payload.stress")
+    except (TypeError, ValueError, InvalidOperation, AttributeError) as exc:
+        problems.append(f"incomplete finance figures: {exc}")
+    if problems:
+        f.add("FINANCE_RECOMPUTE_MISMATCH", "; ".join(problems)[:1500], "payload")
+    ref = p.get("sourcing_ref")
+    if not isinstance(ref, str) or ref not in artifact.source_artifact_ids or sourcing_payload is None:
+        f.add("FINANCE_INPUT_UNLOCKED", f"sourcing_ref {ref!r} must be a pinned, resolvable N5 SOURCING_HANDOFF",
+              "payload.sourcing_ref")
+    elif sourcing_payload.get("target") != "N7" or _dec(sourcing_payload.get("indicative_total")) != \
+            d["material_baseline"] or sourcing_payload.get("bom_ref") != p.get("bom_ref") or \
+            sourcing_payload.get("build_quantity") != qty:
+        f.add("FINANCE_INPUT_UNLOCKED", "material baseline, BOM or quantity differ from the pinned N5 handoff to N7",
+              "payload.material_baseline")
+
+
 def _num(v: Any) -> Optional[float]:
     d = _dec(v)
     return float(d) if d is not None else None
@@ -1088,7 +1275,7 @@ TYPE_DESTINATIONS = {
     "FINANCE_RECORD": ["N7"], "TELEMETRY": ["N4", "N8"], "MODEL_OUTPUT": ["N2", "N3"],
     "MARKET_BATCH": ["N1"], "BUYER_RECORD": ["N1"], "COMMERCIAL_SHORTLIST": ["N6"], "SAM_EVIDENCE": ["N7"],
     "PRD": ["N3"], "DESIGN_RELEASE": ["N4"], "BOM_RELEASE": ["N5"], "VERIFICATION_RELEASE": ["N6", "N7", "N8"],
-    "SOURCING_HANDOFF": ["N6", "N7"],
+    "SOURCING_HANDOFF": ["N6", "N7"], "FINANCE_DOSSIER": ["N6"],
 }
 PURPOSE_DESTINATIONS = {
     "RFQ_ANALYSIS": ["N1", "N2", "N6"], "PRODUCT_DEFINITION": ["N2", "N3"], "DESIGN_ENGINEERING": ["N3", "N4", "N5"],

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_feedback",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "CORRECTION",
+        "NOTE"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "field": {
+      "description": "dotted path of the corrected figure, e.g. cost.contingency",
+      "minLength": 1,
+      "title": "Field",
+      "type": "string"
+    },
+    "original_value": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Original Value"
+    },
+    "corrected_value": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Corrected Value"
+    },
+    "reason": {
+      "minLength": 5,
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assessment_sha256",
+    "kind",
+    "field",
+    "reason"
+  ],
+  "title": "N7Feedback",
+  "type": "object"
+}

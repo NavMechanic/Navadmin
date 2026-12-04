@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n7_incremental_cost",
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "N0_ARTIFACT",
+            "DOCUMENT_SHA256",
+            "N5_QUOTE",
+            "INTERNAL_ESTIMATE"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "description": "ARTIFACT_ID@REVISION, a document name, a quote id …",
+          "minLength": 3,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One separately evidenced cost entry: NRE / engineering (N3 / N4), warranty or financing\nallowance, or another added cost. Never merged with other categories.",
+  "properties": {
+    "cost_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Cost Id",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "NRE_DESIGN",
+        "NRE_TOOLING",
+        "ENGINEERING_LABOR",
+        "VALIDATION_TESTING",
+        "CERTIFICATION",
+        "WARRANTY_ALLOWANCE",
+        "FINANCING_ALLOWANCE",
+        "OTHER_ADDITIONAL",
+        "FREIGHT_EXTRA",
+        "CUSTOMS_BROKERAGE",
+        "PROGRAM_MANAGEMENT"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "amount": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Amount"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "source_node": {
+      "enum": [
+        "N2",
+        "N3",
+        "N4",
+        "N5",
+        "N6",
+        "N7",
+        "INTERNAL"
+      ],
+      "title": "Source Node",
+      "type": "string"
+    },
+    "description": {
+      "minLength": 3,
+      "title": "Description",
+      "type": "string"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/Evidence"
+      },
+      "minItems": 1,
+      "title": "Evidence",
+      "type": "array"
+    }
+  },
+  "required": [
+    "cost_id",
+    "category",
+    "amount",
+    "currency",
+    "source_node",
+    "description",
+    "evidence"
+  ],
+  "title": "N7IncrementalCost",
+  "type": "object"
+}

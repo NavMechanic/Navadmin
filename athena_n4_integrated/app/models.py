@@ -36,7 +36,9 @@ ArtifactType = Literal["RFQ", "DATASHEET", "EDA_PACKAGE", "SUPPLIER_QUOTE", "TES
                        # verification thread (N4 → N6 / N7 / N8)
                        "VERIFICATION_RELEASE",
                        # sourcing thread (N5 → N6 / N7)
-                       "SOURCING_HANDOFF"]
+                       "SOURCING_HANDOFF",
+                       # finance thread (N7 → N6)
+                       "FINANCE_DOSSIER"]
 ProcessingPurpose = Literal[
     "RFQ_ANALYSIS", "PRODUCT_DEFINITION", "DESIGN_ENGINEERING", "VERIFICATION", "SOURCING", "COMMERCIAL",
     "FINANCE", "LIFECYCLE", "MARKET_INTELLIGENCE", "EVALUATION",
@@ -787,6 +789,99 @@ class SourcingHandoffPayload(_Strict):
     approval_scope: str
 
 
+# ----------------------------------------------------------------------------------------------
+# finance thread (N7 → N6): internal, nonbinding finance dossiers
+# ----------------------------------------------------------------------------------------------
+NONBINDING_FINANCE_LABEL = (
+    "INTERNAL FINANCE DRAFT - NONBINDING: deterministic costing, margin and simulated working-capital analysis for "
+    "N6 commercial review. Not a quotation, bid, purchase commitment, accounting entry, tax / GST determination or "
+    "bank-confirmed funding statement.")
+SIMULATED_FUNDING_LABEL = (
+    "SIMULATED FUNDING: opening cash and the minimum cash buffer are planning assumptions, not bank-confirmed "
+    "balances.")
+FinanceState = Literal["BLOCK", "REWORK", "INTERNAL_FINANCE_DRAFT_READY"]
+CostClass = Literal["MATERIAL", "NON_MATERIAL"]
+
+
+class FinanceCashMovement(_Strict):
+    movement_id: str = Field(pattern=_ID)
+    direction: Literal["IN", "OUT"]
+    date: date
+    amount: Decimal = Field(gt=0)
+    cost_ref: Optional[str] = Field(default=None, description="OUT: MATERIAL or the cost_id it pays")
+    cost_class: Optional[CostClass] = Field(default=None, description="OUT only; drives the stress escalation")
+    label: Optional[str] = None
+
+
+class FinanceStressSpec(_Strict):
+    material_escalation_pct: Decimal = Field(ge=0, le=500)
+    non_material_escalation_pct: Decimal = Field(ge=0, le=500)
+    customer_delay_days: int = Field(ge=0, le=730)
+    added_costs: list[FinanceCashMovement] = Field(default_factory=list, description="extra OUT movements")
+
+
+class FinanceCashSummary(_Strict):
+    opening_cash: Decimal = Field(ge=0)
+    minimum_cash_buffer: Decimal = Field(ge=0)
+    as_of: date
+    funding_basis: Literal["SIMULATED"] = "SIMULATED"
+    bank_verified: bool = False
+    funding_label: str
+    min_balance: Decimal
+    min_balance_date: date
+    movements: list[FinanceCashMovement] = Field(min_length=1)
+
+
+class FinanceStressSummary(_Strict):
+    assumptions: FinanceStressSpec
+    min_balance: Decimal
+    min_balance_date: date
+    revised_cost: Decimal
+    contribution_margin_pct: Decimal
+    illustrative: Literal[True] = True
+
+
+class FinanceDossierPayload(_Strict):
+    """N7 → N6: a reviewed, internal, nonbinding finance dossier for one project and cost revision."""
+    model_config = ConfigDict(extra="forbid", title="FinanceDossierPayload.v1")
+    dossier_id: str = Field(pattern=_ID)
+    target: Literal["N6"] = "N6"
+    project_id: str
+    prd_ref: str
+    sourcing_ref: str = Field(description="N5 SOURCING_HANDOFF to N7, ARTIFACT_ID@REVISION")
+    bom_ref: str
+    n6_terms_ref: str
+    case_id: str
+    assessment_id: str
+    assessment_sha256: str = Field(pattern=_SHA)
+    review_id: str
+    approved_by: str
+    prepared_by: list[str] = Field(min_length=1)
+    state: FinanceState
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    quantity: int = Field(ge=1)
+    unit_price: Decimal = Field(gt=0)
+    material_baseline: Decimal = Field(ge=0)
+    development_total: Decimal = Field(ge=0)
+    manufacturing_total: Decimal = Field(ge=0)
+    baseline_cost: Decimal = Field(ge=0)
+    additional_costs: Decimal = Field(ge=0)
+    contingency_rate: Decimal = Field(ge=0, le=1)
+    contingency: Decimal = Field(ge=0)
+    revised_cost: Decimal = Field(ge=0)
+    revenue: Decimal = Field(gt=0)
+    contribution_margin_pct: Decimal
+    target_margin: Decimal = Field(ge=0, lt=1)
+    min_margin_policy_pct: Decimal
+    p_min_project: Decimal = Field(ge=0)
+    p_min_unit: Decimal = Field(ge=0)
+    cash: FinanceCashSummary
+    stress: FinanceStressSummary
+    binding: Literal[False] = False
+    nonbinding_scope: str
+    synthetic_draft: bool = False
+
+
 PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "RFQ": RFQPayload, "DATASHEET": DatasheetPayload, "EDA_PACKAGE": EDAPackagePayload,
     "SUPPLIER_QUOTE": SupplierQuotePayload, "TEST_MEASUREMENT": TestMeasurementPayload,
@@ -795,6 +890,7 @@ PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "COMMERCIAL_SHORTLIST": CommercialShortlistPayload, "SAM_EVIDENCE": SamEvidencePayload,
     "PRD": PRDPayload, "DESIGN_RELEASE": DesignReleasePayload, "BOM_RELEASE": BomReleasePayload,
     "VERIFICATION_RELEASE": VerificationReleasePayload, "SOURCING_HANDOFF": SourcingHandoffPayload,
+    "FINANCE_DOSSIER": FinanceDossierPayload,
 }
 REQUIREMENT_LISTS = {"RFQ": "requirements", "DATASHEET": "requirements", "TEST_MEASUREMENT": "measurements",
                      "TELEMETRY": "readings", "MODEL_OUTPUT": "requirements", "PRD": "requirements"}

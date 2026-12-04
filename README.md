@@ -101,6 +101,33 @@ cd athena_n5_integrated && pip install -r requirements.txt && python -m pytest -
 python examples/run_n5_demo.py      # 20 × ₹6.50 + ₹12 = ₹142, 10 × ₹9 + ₹12 = ₹102 → ₹244 indicative material quote
 ```
 
+## ATHENA N7 — Finance, Costing & Working-Capital Intelligence Engine
+
+`athena_n7_integrated/` mounts N0–N5 (vendored byte-identically), a new N6 commercial review and N7
+finance on the N0 gateway, and serves a `/mvp` dashboard. N7 works in six stages:
+
+1. **Ingestion.** It re-derives the material baseline from the N5 selected quotations and ingests
+   separately evidenced NRE, EMS / testing, warranty, financing and added costs.
+2. **Cost engineering.** It computes Revised Cost = Baseline + Additional + Contingency, the
+   contribution margin, and P_min = Cost / (1 − Target Margin).
+3. **Working capital.** It computes daily simulated cash over every receipt and payment date, checked
+   against the buffer.
+4. **Stress.** It runs an illustrative stress scenario.
+5. **Guardrails.** Deterministic rules decide BLOCK > REWORK > INTERNAL_FINANCE_DRAFT_READY.
+6. **Review.** An independent `finance_approver` quotes the exact assessment hash. N0 then recomputes
+   the `FINANCE_DOSSIER` and releases it to N6 only.
+
+N6 prices on N7's adjusted project cost and requires a controlled reassessment when N7 costs change.
+
+The brief's "existing N0–N6 MVP" was not found anywhere in this workspace, so this was built on the
+integrated line. Funding is simulated; there are no bank, ERP or tax integrations and nothing is
+binding. See [athena_n7_integrated/README_N7.md](athena_n7_integrated/README_N7.md).
+
+```bash
+cd athena_n7_integrated && pip install -r requirements.txt && python -m pytest -q
+python scripts/smoke_n7.py          # ₹2894 baseline + ₹260 + ₹157.70 contingency = ₹3311.70; margin 33.7660 %
+```
+
 ## ATHENA data acquisition pipeline
 
 `data_pipeline/` fetches, verifies and formats the 75 N0–N8 sources (SRC-001..SRC-075). It uses

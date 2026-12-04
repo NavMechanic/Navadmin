@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6_commercial_assessment",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "tenant_id": {
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "terms_id": {
+      "title": "Terms Id",
+      "type": "string"
+    },
+    "terms_version": {
+      "title": "Terms Version",
+      "type": "integer"
+    },
+    "terms_sha256": {
+      "title": "Terms Sha256",
+      "type": "string"
+    },
+    "cost_basis": {
+      "enum": [
+        "N7_REVIEWED_DOSSIER",
+        "N7_REVIEW_PENDING",
+        "N5_BASIC_SNAPSHOT",
+        "NO_COST_BASIS"
+      ],
+      "title": "Cost Basis",
+      "type": "string"
+    },
+    "cost_source": {
+      "additionalProperties": true,
+      "title": "Cost Source",
+      "type": "object"
+    },
+    "cost_scope": {
+      "title": "Cost Scope",
+      "type": "string"
+    },
+    "project_cost": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Cost"
+    },
+    "revenue": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Revenue"
+    },
+    "contribution_margin_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Contribution Margin Pct"
+    },
+    "target_margin": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Target Margin"
+    },
+    "p_min_project": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "P Min Project"
+    },
+    "p_min_unit": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "P Min Unit"
+    },
+    "unit_price": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Unit Price"
+    },
+    "price_headroom_unit": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Price Headroom Unit"
+    },
+    "status": {
+      "enum": [
+        "COMMERCIAL_REVIEW_READY",
+        "PRICE_BELOW_FLOOR",
+        "FINANCE_REVIEW_PENDING",
+        "INDICATIVE_ONLY",
+        "NO_COST_BASIS"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "binding": {
+      "const": false,
+      "default": false,
+      "title": "Binding",
+      "type": "boolean"
+    },
+    "label": {
+      "default": "INTERNAL COMMERCIAL REVIEW - NONBINDING: margin and price-floor analysis only. Not a quotation, bid, tender submission or customer commitment.",
+      "title": "Label",
+      "type": "string"
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supersedes"
+    },
+    "assessed_by": {
+      "title": "Assessed By",
+      "type": "string"
+    },
+    "assessed_at": {
+      "format": "date-time",
+      "title": "Assessed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "tenant_id",
+    "project_id",
+    "terms_id",
+    "terms_version",
+    "terms_sha256",
+    "cost_basis",
+    "cost_source",
+    "cost_scope",
+    "revenue",
+    "unit_price",
+    "status",
+    "findings",
+    "assessed_by",
+    "assessed_at"
+  ],
+  "title": "N6CommercialAssessment",
+  "type": "object"
+}

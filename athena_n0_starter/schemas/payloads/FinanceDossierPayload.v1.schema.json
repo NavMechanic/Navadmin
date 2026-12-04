@@ -1,0 +1,610 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:n0:schema:FinanceDossierPayload.v1",
+  "$defs": {
+    "FinanceCashMovement": {
+      "additionalProperties": false,
+      "properties": {
+        "movement_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+          "title": "Movement Id",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "IN",
+            "OUT"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "cost_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "OUT: MATERIAL or the cost_id it pays",
+          "title": "Cost Ref"
+        },
+        "cost_class": {
+          "anyOf": [
+            {
+              "enum": [
+                "MATERIAL",
+                "NON_MATERIAL"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "OUT only; drives the stress escalation",
+          "title": "Cost Class"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "movement_id",
+        "direction",
+        "date",
+        "amount"
+      ],
+      "title": "FinanceCashMovement",
+      "type": "object"
+    },
+    "FinanceCashSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "opening_cash": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Opening Cash"
+        },
+        "minimum_cash_buffer": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Minimum Cash Buffer"
+        },
+        "as_of": {
+          "format": "date",
+          "title": "As Of",
+          "type": "string"
+        },
+        "funding_basis": {
+          "const": "SIMULATED",
+          "default": "SIMULATED",
+          "title": "Funding Basis",
+          "type": "string"
+        },
+        "bank_verified": {
+          "default": false,
+          "title": "Bank Verified",
+          "type": "boolean"
+        },
+        "funding_label": {
+          "title": "Funding Label",
+          "type": "string"
+        },
+        "min_balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Min Balance"
+        },
+        "min_balance_date": {
+          "format": "date",
+          "title": "Min Balance Date",
+          "type": "string"
+        },
+        "movements": {
+          "items": {
+            "$ref": "#/$defs/FinanceCashMovement"
+          },
+          "minItems": 1,
+          "title": "Movements",
+          "type": "array"
+        }
+      },
+      "required": [
+        "opening_cash",
+        "minimum_cash_buffer",
+        "as_of",
+        "funding_label",
+        "min_balance",
+        "min_balance_date",
+        "movements"
+      ],
+      "title": "FinanceCashSummary",
+      "type": "object"
+    },
+    "FinanceStressSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "material_escalation_pct": {
+          "anyOf": [
+            {
+              "maximum": 500.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Material Escalation Pct"
+        },
+        "non_material_escalation_pct": {
+          "anyOf": [
+            {
+              "maximum": 500.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Non Material Escalation Pct"
+        },
+        "customer_delay_days": {
+          "maximum": 730,
+          "minimum": 0,
+          "title": "Customer Delay Days",
+          "type": "integer"
+        },
+        "added_costs": {
+          "description": "extra OUT movements",
+          "items": {
+            "$ref": "#/$defs/FinanceCashMovement"
+          },
+          "title": "Added Costs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "material_escalation_pct",
+        "non_material_escalation_pct",
+        "customer_delay_days"
+      ],
+      "title": "FinanceStressSpec",
+      "type": "object"
+    },
+    "FinanceStressSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions": {
+          "$ref": "#/$defs/FinanceStressSpec"
+        },
+        "min_balance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Min Balance"
+        },
+        "min_balance_date": {
+          "format": "date",
+          "title": "Min Balance Date",
+          "type": "string"
+        },
+        "revised_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Revised Cost"
+        },
+        "contribution_margin_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Contribution Margin Pct"
+        },
+        "illustrative": {
+          "const": true,
+          "default": true,
+          "title": "Illustrative",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "assumptions",
+        "min_balance",
+        "min_balance_date",
+        "revised_cost",
+        "contribution_margin_pct"
+      ],
+      "title": "FinanceStressSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "N7 → N6: a reviewed, internal, nonbinding finance dossier for one project and cost revision.",
+  "properties": {
+    "dossier_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{1,127}$",
+      "title": "Dossier Id",
+      "type": "string"
+    },
+    "target": {
+      "const": "N6",
+      "default": "N6",
+      "title": "Target",
+      "type": "string"
+    },
+    "project_id": {
+      "title": "Project Id",
+      "type": "string"
+    },
+    "prd_ref": {
+      "title": "Prd Ref",
+      "type": "string"
+    },
+    "sourcing_ref": {
+      "description": "N5 SOURCING_HANDOFF to N7, ARTIFACT_ID@REVISION",
+      "title": "Sourcing Ref",
+      "type": "string"
+    },
+    "bom_ref": {
+      "title": "Bom Ref",
+      "type": "string"
+    },
+    "n6_terms_ref": {
+      "title": "N6 Terms Ref",
+      "type": "string"
+    },
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "assessment_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Assessment Sha256",
+      "type": "string"
+    },
+    "review_id": {
+      "title": "Review Id",
+      "type": "string"
+    },
+    "approved_by": {
+      "title": "Approved By",
+      "type": "string"
+    },
+    "prepared_by": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Prepared By",
+      "type": "array"
+    },
+    "state": {
+      "enum": [
+        "BLOCK",
+        "REWORK",
+        "INTERNAL_FINANCE_DRAFT_READY"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "currency": {
+      "pattern": "^[A-Z]{3}$",
+      "title": "Currency",
+      "type": "string"
+    },
+    "quantity": {
+      "minimum": 1,
+      "title": "Quantity",
+      "type": "integer"
+    },
+    "unit_price": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Unit Price"
+    },
+    "material_baseline": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Material Baseline"
+    },
+    "development_total": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Development Total"
+    },
+    "manufacturing_total": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Manufacturing Total"
+    },
+    "baseline_cost": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Baseline Cost"
+    },
+    "additional_costs": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Additional Costs"
+    },
+    "contingency_rate": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Contingency Rate"
+    },
+    "contingency": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Contingency"
+    },
+    "revised_cost": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Revised Cost"
+    },
+    "revenue": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Revenue"
+    },
+    "contribution_margin_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Contribution Margin Pct"
+    },
+    "target_margin": {
+      "anyOf": [
+        {
+          "exclusiveMaximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Target Margin"
+    },
+    "min_margin_policy_pct": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "Min Margin Policy Pct"
+    },
+    "p_min_project": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "P Min Project"
+    },
+    "p_min_unit": {
+      "anyOf": [
+        {
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "title": "P Min Unit"
+    },
+    "cash": {
+      "$ref": "#/$defs/FinanceCashSummary"
+    },
+    "stress": {
+      "$ref": "#/$defs/FinanceStressSummary"
+    },
+    "binding": {
+      "const": false,
+      "default": false,
+      "title": "Binding",
+      "type": "boolean"
+    },
+    "nonbinding_scope": {
+      "title": "Nonbinding Scope",
+      "type": "string"
+    },
+    "synthetic_draft": {
+      "default": false,
+      "title": "Synthetic Draft",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "dossier_id",
+    "project_id",
+    "prd_ref",
+    "sourcing_ref",
+    "bom_ref",
+    "n6_terms_ref",
+    "case_id",
+    "assessment_id",
+    "assessment_sha256",
+    "review_id",
+    "approved_by",
+    "prepared_by",
+    "state",
+    "currency",
+    "quantity",
+    "unit_price",
+    "material_baseline",
+    "development_total",
+    "manufacturing_total",
+    "baseline_cost",
+    "additional_costs",
+    "contingency_rate",
+    "contingency",
+    "revised_cost",
+    "revenue",
+    "contribution_margin_pct",
+    "target_margin",
+    "min_margin_policy_pct",
+    "p_min_project",
+    "p_min_unit",
+    "cash",
+    "stress",
+    "nonbinding_scope"
+  ],
+  "title": "FinanceDossierPayload.v1",
+  "type": "object"
+}
