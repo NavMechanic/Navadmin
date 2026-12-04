@@ -6012,7 +6012,8 @@
               "SOURCING_HANDOFF",
               "FINANCE_DOSSIER",
               "TELEMETRY_BATCH",
-              "LIFECYCLE_FEEDBACK"
+              "LIFECYCLE_FEEDBACK",
+              "COMMERCIAL_PROPOSAL"
             ],
             "title": "Artifact Type"
           },

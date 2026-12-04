@@ -80,18 +80,22 @@ svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: t
 .scroll { overflow-x: auto; }
 details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
 .hash { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; }
+.pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600; font-size: 12px; }
+.tile .v .pill { font-size: 16px; white-space: normal; }
+td ul { margin: 0; padding-left: 16px; }
 @media (max-width: 520px) { main { padding: 16px; } .tile .v { font-size: 18px; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>ATHENA MVP · N7 finance &amp; N8 lifecycle</h1>
+  <h1>ATHENA MVP · N6 tender execution, N7 finance &amp; N8 lifecycle</h1>
   <p>Deterministic Decimal costing, simulated cash flow, illustrative stress, independent review and a nonbinding
      dossier for N6 commercial review. No bank, ERP, tax / GST or lender integration.</p>
   <span class="banner" id="funding-banner">⚠ SIMULATED FUNDING · not bank-verified · INTERNAL · NONBINDING</span>
   <span class="banner">⚠ N8 synthetic data = fabricated arithmetic, not a measured failure rate</span>
   <span class="banner" id="health">N7 health: …</span>
   <span class="banner">N8 · proposal-only feedback · gateway PASS ≠ engineering qualification</span>
+  <span class="banner">⚠ N6 · SYNTHETIC tenders · No GeM / CPPP connection · internal, nonbinding proposal only</span>
 </header>
 <main>
   <section class="card" aria-labelledby="h-conn">
@@ -171,6 +175,63 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
       </div>
     </section>
   </div>
+
+  <section class="card" aria-labelledby="h-n6" id="n6">
+    <h2 id="h-n6">N6 v2 · Commercial intelligence &amp; tender execution</h2>
+    <p class="banner" id="n6-label">⚠ SYNTHETIC TENDER · No GeM / CPPP / portal connection · eligibility is a
+      synthetic declaration, never officially verified · nothing is submitted, signed, purchased or banked</p>
+    <p class="muted">The analyst token (<code>commercial_operator</code>, or <code>N0_DEMO_API_KEY</code>) claims
+      evidence, assesses and runs scenarios; the approver token (<code>commercial_approver</code>, or
+      <code>N0_APPROVER_KEY</code>) verifies the clauses it owns and performs the independent internal review.</p>
+    <div class="row">
+      <label>Terms id <input id="n6-terms" value="N6T-PSU" autocomplete="off"></label>
+      <button class="primary" id="n6-load">Load tender &amp; matrix</button>
+      <button id="n6-assess">Assess (N6.1 – N6.5)</button>
+    </div>
+    <p class="msg" id="n6-msg" role="status" aria-live="polite"></p>
+    <div class="tiles" id="n6-tiles"></div>
+    <h2 style="margin-top: 16px">Compliance matrix (N6.2 / N6.3)</h2>
+    <div id="n6-matrix" class="scroll"><p class="muted">—</p></div>
+    <div class="row" style="margin-top: 8px">
+      <label>Clause <select id="n6-clause"></select></label>
+      <label>Position <select id="n6-position"><option>COMPLIES</option><option>PARTIAL</option>
+        <option>DOES_NOT_COMPLY</option></select></label>
+      <label class="grow">Evidence refs (ID@REV or DOC:doc_id, comma separated) <input id="n6-evidence"></label>
+      <label class="grow">Synthetic declaration (eligibility clauses) <input id="n6-declaration"></label>
+      <button id="n6-claim">Claim (analyst)</button>
+      <button id="n6-check">Verify as clause owner (approver)</button>
+    </div>
+    <div class="two" style="margin-top: 16px">
+      <div>
+        <h2>Pricing sensitivity (N6.5 · never changes the quotation)</h2>
+        <textarea id="n6-scenarios" spellcheck="false" aria-label="Pricing scenarios JSON" style="min-height: 110px">[
+  {"scenario_id": "S1", "label": "10 % price discount", "price_discount_pct": "10"},
+  {"scenario_id": "S2", "label": "15 % cost increase", "cost_increase_pct": "15"},
+  {"scenario_id": "S3", "label": "+10 pp performance security", "additional_security_pct": "10"}
+]</textarea>
+        <div class="row"><button id="n6-sensitivity">Run scenarios</button></div>
+        <div id="n6-sens-out" class="scroll"><p class="muted">—</p></div>
+      </div>
+      <div>
+        <h2>Independent internal review (N6.6)</h2>
+        <p class="muted">Quotes the exact assessment and tender-revision hashes. The reviewer must not have
+          prepared the terms, tender, claims, documents or assessment. Approval only locks an internal,
+          nonbinding package.</p>
+        <div class="row">
+          <label>Decision <select id="n6-decision"><option>APPROVED</option><option>REJECTED</option></select></label>
+          <label class="grow">Reason <input id="n6-reason" value="matrix, documents and arithmetic checked (synthetic)">
+          </label>
+          <button class="primary" id="n6-review">Submit review</button>
+        </div>
+        <div id="n6-review-out" class="msg"></div>
+        <div class="row" style="margin-top: 8px">
+          <button id="n6-bid-package">Load bid-package manifest</button>
+          <button id="n6-export">Export bid package (JSON)</button>
+        </div>
+        <div id="n6-package" class="scroll"><p class="muted">—</p></div>
+      </div>
+    </div>
+  </section>
 
   <section class="card" aria-labelledby="h-n8" id="n8">
     <h2 id="h-n8">N8 · Production telemetry, genealogy &amp; lifecycle</h2>
@@ -670,6 +731,163 @@ $("n8-report").addEventListener("click", async () => {
     document.body.append(a); a.click(); a.remove();
     n8say("Exported the internal N8 lifecycle report (JSON).", "ok");
   } catch (e) { n8say(e.message, "err"); }
+});
+// ---------------------------------------------------------------- N6 v2 tender execution
+const n6 = { matrix: null, assessment: null, pkg: null };
+const CLAUSE_META = {
+  VERIFIED: ["✓", "var(--good)"], CLAIMED: ["…", "var(--warning)"], PARTIAL: ["!", "var(--warning)"],
+  STALE: ["↻", "var(--warning)"], MISSING: ["○", "var(--warning)"], NON_COMPLIANT: ["✕", "var(--critical)"],
+};
+const REC_META = {
+  BID_CANDIDATE_FOR_INTERNAL_REVIEW: ["✓", "Bid candidate", "var(--good)"],
+  REWORK: ["!", "Rework", "var(--warning)"], NO_BID: ["✕", "No bid", "var(--critical)"],
+};
+function n6say(text, kind) { const m = $("n6-msg"); m.textContent = text; m.className = "msg " + (kind || ""); }
+function pill(icon, label, color) {
+  return el("span", { class: "pill" }, el("span", { class: "dot", style: `background:${color}` }), `${icon} ${label}`);
+}
+function findingsTable(fs) {
+  const rows = fs.filter((f) => f.outcome !== "INFO").map((f) => el("tr", {}, el("td", {}, f.stage),
+    el("td", {}, f.outcome), el("td", {}, f.code), el("td", {}, f.message)));
+  return rows.length ? el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Stage"), el("th", {}, "Outcome"),
+    el("th", {}, "Code"), el("th", {}, "Message"))), el("tbody", {}, ...rows)) : el("p", { class: "muted" },
+    "No blocking or rework findings.");
+}
+function renderMatrix(m) {
+  n6.matrix = m;
+  const rows = m.clauses.map((c) => {
+    const [icon, color] = CLAUSE_META[c.evidence_status] || ["?", "var(--axis)"];
+    const issues = c.outstanding_issues.length ? el("ul", {}, ...c.outstanding_issues.map((i) => el("li", {}, i)))
+      : el("span", { class: "muted" }, "none");
+    return el("tr", {}, el("td", {}, c.clause_id), el("td", {}, `${c.requirement} · ${c.category}`),
+      el("td", {}, pill(icon, c.evidence_status, color)), el("td", {}, c.reviewer_owner),
+      el("td", {}, c.claim ? `${c.claim.position} by ${c.claim.claimed_by}` : "—"),
+      el("td", {}, c.documents.map((d) => `${d.doc_id}: ${d.status}`).join(", ") || "—"), el("td", {}, issues));
+  });
+  const docs = m.documents.map((d) => el("tr", {}, el("td", {}, d.doc_id), el("td", {}, d.kind),
+    el("td", {}, d.mandatory ? "mandatory" : "optional"), el("td", {}, d.status),
+    el("td", { class: "hash" }, d.file_sha256 || "—")));
+  $("n6-matrix").replaceChildren(
+    el("p", { class: "muted" }, `${m.tender_id} revision ${m.tender_revision} · sha256 ${m.tender_revision_sha256} · ` +
+      `${m.data_origin}`),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Clause"), el("th", {}, "Requirement"),
+      el("th", {}, "Evidence"), el("th", {}, "Owner"), el("th", {}, "Claim"), el("th", {}, "Documents"),
+      el("th", {}, "Outstanding issues"))), el("tbody", {}, ...rows)),
+    el("h2", { style: "margin-top: 12px" }, "Required documents"),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Document"), el("th", {}, "Kind"), el("th", {}, "Required"),
+      el("th", {}, "Status"), el("th", {}, "File SHA-256"))), el("tbody", {}, ...docs)),
+    el("h2", { style: "margin-top: 12px" }, "Findings"), findingsTable(m.findings));
+  const sel = $("n6-clause"), keep = sel.value;
+  sel.replaceChildren(...m.clauses.map((c) => el("option", { value: c.clause_id }, c.clause_id)));
+  if (keep) sel.value = keep;
+  const s = m.summary;
+  $("n6-tiles").replaceChildren(
+    tile("Mandatory clauses verified", `${s.mandatory_verified} / ${s.mandatory}`, `preferred met ${s.preferred_met} / ` +
+      `${s.preferred}`),
+    tile("Documents prepared", `${s.documents_prepared} / ${s.required_documents}`, `${s.outstanding_issues} outstanding ` +
+      "issue(s)"),
+    ...(n6.assessment ? assessmentTiles(n6.assessment) : []));
+}
+function assessmentTiles(a) {
+  const t = a.tender, r = t.commercial_risk, [icon, label, color] = REC_META[t.recommendation];
+  return [
+    el("div", { class: "tile" }, el("div", { class: "k" }, "Bid / no-bid"), el("div", { class: "v" },
+      pill(icon, label, color)), el("div", { class: "s", title: a.assessment_sha256 },
+      `${t.recommendation} · assessment ${a.assessment_id}`)),
+    tile("Contribution margin", r.contribution_margin_pct == null ? "—" : `${Number(r.contribution_margin_pct).toFixed(2)} %`,
+      r.min_margin_policy_pct == null ? r.cost_basis : `N7 policy ≥ ${Number(r.min_margin_policy_pct)} % · cost ` +
+      money(r.project_cost)),
+    tile("Security + EMD exposure", money(r.security_exposure), r.cash_headroom == null ? "no N7 cash headroom" :
+      `SIMULATED headroom ${money(r.cash_headroom)} · ${r.exposure_within_headroom ? "within" : "EXCEEDS"}`),
+    tile("Bid due", t.deadlines.bid_due_at.slice(0, 16).replace("T", " "), `internal deadline ` +
+      t.deadlines.internal_deadline.slice(0, 16).replace("T", " "))];
+}
+async function n6refresh() {
+  renderMatrix(await api(`/v1/n6/projects/${pid()}/compliance-matrix`));
+}
+$("n6-load").addEventListener("click", async () => {
+  try {
+    const t = await api(`/v1/n6/projects/${pid()}/tender`);
+    try { n6.assessment = (await api(`/v1/n6/projects/${pid()}/commercial`)).assessment; } catch (e) { n6.assessment = null; }
+    if (n6.assessment && !n6.assessment.tender) n6.assessment = null;
+    await n6refresh();
+    n6say(`Tender ${t.tender.tender_id}: ${t.revisions.length} revision(s); ${t.portal}`, "ok");
+  } catch (e) { n6say(e.message, "err"); }
+});
+async function n6evidence(body, who) {
+  if (!n6.matrix) { n6say("Load the tender first.", "err"); return; }
+  try {
+    renderMatrix(await api(`/v1/n6/projects/${pid()}/compliance-matrix`, { method: "POST", body: JSON.stringify({
+      tender_revision_sha256: n6.matrix.tender_revision_sha256, ...body }) }, who));
+    n6say("Evidence recorded (synthetic).", "ok");
+  } catch (e) { n6say(e.message, "err"); }
+}
+$("n6-claim").addEventListener("click", () => n6evidence({ claims: [{ clause_id: $("n6-clause").value,
+  position: $("n6-position").value, declaration: $("n6-declaration").value.trim() || null,
+  evidence_refs: $("n6-evidence").value.split(",").map((x) => x.trim()).filter(Boolean) }] }, "reader"));
+$("n6-check").addEventListener("click", () => n6evidence({ checks: [{ clause_id: $("n6-clause").value, verified: true,
+  note: "verified by the clause owner on the dashboard (synthetic)" }] }, "approver"));
+$("n6-assess").addEventListener("click", async () => {
+  try {
+    n6.assessment = await api(`/v1/n6/projects/${pid()}/assess`, { method: "POST",
+      body: JSON.stringify({ terms_id: $("n6-terms").value.trim(), reason: "dashboard bid / no-bid screen" }) });
+    if (!n6.assessment.tender) { n6say("Assessed, but the project has no N6 tender.", "err"); return; }
+    await n6refresh();
+    n6say(`Assessment ${n6.assessment.assessment_id}: ${n6.assessment.bid_recommendation}.`, "ok");
+  } catch (e) { n6say(e.message, "err"); }
+});
+$("n6-sensitivity").addEventListener("click", async () => {
+  if (!n6.assessment) { n6say("Assess first.", "err"); return; }
+  const out = $("n6-sens-out");
+  try {
+    const run = await api(`/v1/n6/projects/${pid()}/pricing-sensitivity`, { method: "POST", body: JSON.stringify({
+      assessment_sha256: n6.assessment.assessment_sha256, scenarios: JSON.parse($("n6-scenarios").value) }) });
+    const rows = run.scenarios.map((x) => el("tr", {}, el("td", {}, x.label),
+      el("td", { class: "num" }, `${Number(x.contribution_margin_pct).toFixed(2)} %`),
+      el("td", { class: "num" }, `${Number(x.margin_delta_pct).toFixed(2)}`),
+      el("td", { class: "num" }, money(x.security_exposure)),
+      el("td", {}, x.breaches.length ? pill("✕", x.breaches.join(", "), "var(--critical)") : pill("✓", "within policy",
+        "var(--good)"))));
+    out.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Scenario"),
+      el("th", { class: "num" }, "Margin"), el("th", { class: "num" }, "Δ pp"), el("th", { class: "num" }, "Exposure"),
+      el("th", {}, "Screen"))), el("tbody", {}, ...rows)),
+      el("p", { class: "muted" }, `Base quotation unchanged: ${run.base_unchanged} · run ${run.run_id}`));
+  } catch (e) { out.replaceChildren(el("p", { class: "msg err" }, e.message)); }
+});
+$("n6-review").addEventListener("click", async () => {
+  if (!n6.assessment || !n6.matrix) { n6say("Load and assess first.", "err"); return; }
+  const out = $("n6-review-out");
+  try {
+    const r = await api(`/v1/n6/projects/${pid()}/review`, { method: "POST", body: JSON.stringify({
+      assessment_sha256: n6.assessment.assessment_sha256, tender_revision_sha256: n6.matrix.tender_revision_sha256,
+      decision: $("n6-decision").value, reason: $("n6-reason").value }) }, "approver");
+    out.className = "msg ok";
+    out.textContent = `${r.decision} by ${r.reviewer}` + (r.package ? ` · package ${r.package.artifact} ` +
+      `${r.package.status} (N0 ${r.package.n0_decision})` : " · no package");
+  } catch (e) { out.className = "msg err"; out.textContent = e.message; }
+});
+$("n6-bid-package").addEventListener("click", async () => {
+  const box = $("n6-package");
+  try {
+    n6.pkg = await api(`/v1/n6/projects/${pid()}/bid-package`);
+    const p = n6.pkg;
+    box.replaceChildren(
+      el("p", {}, pill(p.live_status === "LOCKED" ? "✓" : "↻", `v${p.version} ${p.live_status}`, p.live_status ===
+        "LOCKED" ? "var(--good)" : "var(--warning)"), ` ${p.artifact} · integrity ${p.integrity.verified ? "verified" :
+        "FAILED"} · binding ${p.binding} · external submission ${p.external_submission}`),
+      ...p.stale_reasons.map((r) => el("p", { class: "msg err" }, r)),
+      el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Manifest entry"), el("th", {}, "SHA-256"))),
+        el("tbody", {}, ...p.manifest.entries.map((e) => el("tr", {}, el("td", {}, e.name),
+          el("td", { class: "hash" }, e.sha256))))),
+      ...p.labels.map((l) => el("p", { class: "muted" }, l)));
+  } catch (e) { box.replaceChildren(el("p", { class: "msg err" }, e.message)); }
+});
+$("n6-export").addEventListener("click", () => {
+  if (!n6.pkg) { n6say("Load the bid-package manifest first.", "err"); return; }
+  const blob = new Blob([JSON.stringify(n6.pkg, null, 2)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `n6-nonbinding-bid-package-${$("pid").value}.json` });
+  document.body.append(a); a.click(); a.remove();
+  n6say("Exported the internal, NONBINDING bid package (JSON). Nothing was submitted anywhere.", "ok");
 });
 const qp = new URLSearchParams(location.search);
 if (qp.get("project")) $("pid").value = qp.get("project");

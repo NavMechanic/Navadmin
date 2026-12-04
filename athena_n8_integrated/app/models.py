@@ -40,7 +40,9 @@ ArtifactType = Literal["RFQ", "DATASHEET", "EDA_PACKAGE", "SUPPLIER_QUOTE", "TES
                        # finance thread (N7 → N6)
                        "FINANCE_DOSSIER",
                        # lifecycle thread (field / vendor files → N8; N8 → N2 / N3 / N4 / N5 / N7 proposals)
-                       "TELEMETRY_BATCH", "LIFECYCLE_FEEDBACK"]
+                       "TELEMETRY_BATCH", "LIFECYCLE_FEEDBACK",
+                       # commercial thread (N6 v2): internal, nonbinding proposal; never routed to any node
+                       "COMMERCIAL_PROPOSAL"]
 ProcessingPurpose = Literal[
     "RFQ_ANALYSIS", "PRODUCT_DEFINITION", "DESIGN_ENGINEERING", "VERIFICATION", "SOURCING", "COMMERCIAL",
     "FINANCE", "LIFECYCLE", "MARKET_INTELLIGENCE", "EVALUATION", "CLOSED_LOOP_FEEDBACK",
@@ -982,6 +984,62 @@ class LifecycleFeedbackPayload(_Strict):
     proposals: list[LifecycleProposal] = Field(min_length=1)
 
 
+# ----------------------------------------------------------------------------------------------
+# commercial thread (N6 v2): version-locked, nonbinding internal bid package (no external submission)
+# ----------------------------------------------------------------------------------------------
+NONBINDING_PROPOSAL_LABEL = ("NONBINDING COMMERCIAL PROPOSAL - internal review draft built from synthetic tender data. "
+                             "Not a bid, quotation, tender submission, contract, purchase authorisation or bank "
+                             "instrument; nothing is submitted to any portal.")
+SYNTHETIC_TENDER_LABEL = ("SYNTHETIC TENDER - fabricated tender, eligibility declarations, evidence and approvals for "
+                          "internal demonstration; official eligibility is not verified.")
+BidRecommendation = Literal["NO_BID", "REWORK", "BID_CANDIDATE_FOR_INTERNAL_REVIEW"]
+
+
+class ManifestEntry(_Strict):
+    name: str = Field(min_length=1)
+    sha256: str = Field(pattern=_SHA)
+
+
+class CommercialProposalPayload(_Strict):
+    """N6 v2 internal bid-package manifest: reviewed, SHA-256-linked, nonbinding; routed nowhere."""
+    model_config = ConfigDict(extra="forbid", title="CommercialProposalPayload.v1")
+    proposal_id: str = Field(pattern=_ID)
+    project_id: str
+    tender_id: str
+    tender_revision: int = Field(ge=0)
+    tender_revision_sha256: str = Field(pattern=_SHA)
+    assessment_id: str
+    assessment_sha256: str = Field(pattern=_SHA)
+    review_id: str
+    approved_by: str
+    prepared_by: list[str] = Field(min_length=1)
+    bid_recommendation: BidRecommendation
+    data_origin: Literal["SYNTHETIC"] = "SYNTHETIC"
+    data_label: str
+    binding: Literal[False] = False
+    external_submission: Literal["NOT_PERFORMED"] = "NOT_PERFORMED"
+    proposal_scope: str
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    unit_price: Decimal = Field(gt=0)
+    quantity: int = Field(ge=1)
+    revenue: Decimal = Field(gt=0)
+    project_cost: Decimal = Field(ge=0)
+    cost_basis_ref: str
+    contribution_margin_pct: Decimal
+    min_margin_policy_pct: Decimal
+    performance_security_pct: Decimal = Field(ge=0, le=100)
+    emd_amount: Decimal = Field(ge=0)
+    security_exposure: Decimal = Field(ge=0)
+    cash_min_balance: Decimal
+    cash_buffer: Decimal = Field(ge=0)
+    cash_headroom: Decimal
+    mandatory_clauses: int = Field(ge=0)
+    mandatory_verified: int = Field(ge=0)
+    required_documents: int = Field(ge=0)
+    documents_prepared: int = Field(ge=0)
+    entries: list[ManifestEntry] = Field(min_length=1)
+
+
 PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "RFQ": RFQPayload, "DATASHEET": DatasheetPayload, "EDA_PACKAGE": EDAPackagePayload,
     "SUPPLIER_QUOTE": SupplierQuotePayload, "TEST_MEASUREMENT": TestMeasurementPayload,
@@ -992,6 +1050,7 @@ PAYLOAD_MODELS: dict[str, type[BaseModel]] = {
     "VERIFICATION_RELEASE": VerificationReleasePayload, "SOURCING_HANDOFF": SourcingHandoffPayload,
     "FINANCE_DOSSIER": FinanceDossierPayload,
     "TELEMETRY_BATCH": TelemetryBatchPayload, "LIFECYCLE_FEEDBACK": LifecycleFeedbackPayload,
+    "COMMERCIAL_PROPOSAL": CommercialProposalPayload,
 }
 REQUIREMENT_LISTS = {"RFQ": "requirements", "DATASHEET": "requirements", "TEST_MEASUREMENT": "measurements",
                      "TELEMETRY": "readings", "MODEL_OUTPUT": "requirements", "PRD": "requirements"}

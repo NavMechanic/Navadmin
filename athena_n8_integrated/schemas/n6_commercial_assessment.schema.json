@@ -207,6 +207,56 @@
       "format": "date-time",
       "title": "Assessed At",
       "type": "string"
+    },
+    "tender": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "N6.1–N6.5 tender evaluation",
+      "title": "Tender"
+    },
+    "bid_recommendation": {
+      "anyOf": [
+        {
+          "enum": [
+            "NO_BID",
+            "REWORK",
+            "BID_CANDIDATE_FOR_INTERNAL_REVIEW"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bid Recommendation"
+    },
+    "source_revisions": {
+      "additionalProperties": true,
+      "description": "exact inputs this record is locked to",
+      "title": "Source Revisions",
+      "type": "object"
+    },
+    "assessment_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "SHA-256 of the record without this field",
+      "title": "Assessment Sha256"
     }
   },
   "required": [

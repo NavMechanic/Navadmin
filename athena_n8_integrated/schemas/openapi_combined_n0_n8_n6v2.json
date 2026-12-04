@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ATHENA N0–N8 — Data Quality Gateway, Market, Product and Design Intelligence, Quality & Verification, Procurement & BOM Optimization, Commercial Review, Finance & Working Capital, and Production Telemetry, Product Genealogy & Lifecycle Intelligence",
+    "title": "ATHENA N0–N8 — Data Quality Gateway, Market, Product and Design Intelligence, Quality & Verification, Procurement & BOM Optimization, Commercial Intelligence & Tender Execution (synthetic), Finance & Working Capital, and Production Telemetry, Product Genealogy & Lifecycle Intelligence",
     "description": "Policy gate in front of every ATHENA node (N1–N8).\n\n* **PASS is not engineering qualification**: it means N0's deterministic checks for the declared\n  `artifact_type` and `release_stage` passed.\n* **Hard-policy BLOCK is final** for its revision: no LLM output, score, approval or feedback can override it.\n* Every value carries `value_origin` (CUSTOMER | MEASURED | DERIVED | MODEL_EXTRACTED) with evidence.\n* No data reaches an LLM or a vendor unless the SourceRecord.v1 rights and the tenant ACLs allow it.\n* Uploads are quarantined, MIME-sniffed, malware-scanned and SHA-256 addressed before anything reads them.\n",
     "version": "1.0.0"
   },
@@ -5373,6 +5373,398 @@
         }
       }
     },
+    "/v1/n6/projects/{pid}/tender": {
+      "post": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Tender Intake",
+        "operationId": "tender_intake_v1_n6_projects__pid__tender_post",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenderIntake"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderRevisionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Tender View",
+        "operationId": "tender_view_v1_n6_projects__pid__tender_get",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Tender View V1 N6 Projects  Pid  Tender Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/n6/projects/{pid}/tender/amendments": {
+      "post": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Tender Amend",
+        "operationId": "tender_amend_v1_n6_projects__pid__tender_amendments_post",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmendmentEntry"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenderRevisionRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/n6/projects/{pid}/compliance-matrix": {
+      "get": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Compliance Matrix",
+        "operationId": "compliance_matrix_v1_n6_projects__pid__compliance_matrix_get",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Compliance Matrix V1 N6 Projects  Pid  Compliance Matrix Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Compliance Evidence",
+        "operationId": "compliance_evidence_v1_n6_projects__pid__compliance_matrix_post",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Compliance Evidence V1 N6 Projects  Pid  Compliance Matrix Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/n6/projects/{pid}/pricing-sensitivity": {
+      "post": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Pricing Sensitivity",
+        "operationId": "pricing_sensitivity_v1_n6_projects__pid__pricing_sensitivity_post",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceSensitivityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Pricing Sensitivity V1 N6 Projects  Pid  Pricing Sensitivity Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/n6/projects/{pid}/review": {
+      "post": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Review",
+        "operationId": "review_v1_n6_projects__pid__review_post",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/N6TenderReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/N6TenderReviewRecord"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/n6/projects/{pid}/bid-package": {
+      "get": {
+        "tags": [
+          "n6"
+        ],
+        "summary": "Bid Package",
+        "operationId": "bid_package_v1_n6_projects__pid__bid_package_get",
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Bid Package V1 N6 Projects  Pid  Bid Package Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/n7/intake": {
       "post": {
         "tags": [
@@ -6971,6 +7363,164 @@
         ],
         "title": "AdjudicationRequest"
       },
+      "AmendmentChange": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "ADD_CLAUSE",
+              "MODIFY_CLAUSE",
+              "REMOVE_CLAUSE",
+              "ADD_DOCUMENT",
+              "REMOVE_DOCUMENT",
+              "EXTEND_DEADLINE",
+              "CHANGE_SECURITY"
+            ],
+            "title": "Op"
+          },
+          "clause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TenderClause"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clause_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause Id"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RequiredDocument"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "bid_due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid Due At"
+          },
+          "performance_security_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performance Security Pct"
+          },
+          "emd_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emd Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "title": "AmendmentChange"
+      },
+      "AmendmentEntry": {
+        "properties": {
+          "amendment_no": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Amendment No"
+          },
+          "base_revision_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Base Revision Sha256"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Summary"
+          },
+          "source_document_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Document Sha256"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/AmendmentChange"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Changes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "amendment_no",
+          "base_revision_sha256",
+          "issued_at",
+          "summary",
+          "source_document_sha256",
+          "changes"
+        ],
+        "title": "AmendmentEntry",
+        "description": "A numbered corrigendum against an exact tender revision (``base_revision_sha256``)."
+      },
       "AnalyzeRequest": {
         "properties": {
           "cohort_id": {
@@ -7235,7 +7785,8 @@
               "SOURCING_HANDOFF",
               "FINANCE_DOSSIER",
               "TELEMETRY_BATCH",
-              "LIFECYCLE_FEEDBACK"
+              "LIFECYCLE_FEEDBACK",
+              "COMMERCIAL_PROPOSAL"
             ],
             "title": "Artifact Type"
           },
@@ -8975,6 +9526,81 @@
         ],
         "title": "N5ChannelProof"
       },
+      "ClauseCheck": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "note": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "clause_id",
+          "verified",
+          "note"
+        ],
+        "title": "ClauseCheck"
+      },
+      "ClauseClaim": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "COMPLIES",
+              "PARTIAL",
+              "DOES_NOT_COMPLY"
+            ],
+            "title": "Position"
+          },
+          "evidence_refs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Refs",
+            "description": "N0 artifact ID@REV or DOC:<doc_id>"
+          },
+          "declaration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declaration",
+            "description": "synthetic eligibility declaration text"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Synthetic",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "clause_id",
+          "position"
+        ],
+        "title": "ClauseClaim"
+      },
       "CohortCreate": {
         "properties": {
           "cohort_ref": {
@@ -10044,6 +10670,48 @@
         ],
         "title": "DetectionControl"
       },
+      "DocumentStatusUpdate": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PREPARED",
+              "PENDING",
+              "NOT_APPLICABLE"
+            ],
+            "title": "Status"
+          },
+          "file_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Sha256"
+          },
+          "synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Synthetic",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "doc_id",
+          "status"
+        ],
+        "title": "DocumentStatusUpdate"
+      },
       "EcoProposalRequest": {
         "properties": {
           "bom_intake_id": {
@@ -10693,6 +11361,43 @@
           "text"
         ],
         "title": "EvidenceSnippet"
+      },
+      "EvidenceSubmission": {
+        "properties": {
+          "tender_revision_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Tender Revision Sha256",
+            "description": "hash lock: the current tender revision"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseClaim"
+            },
+            "type": "array",
+            "title": "Claims"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ClauseCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentStatusUpdate"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tender_revision_sha256"
+        ],
+        "title": "N6EvidenceSubmission"
       },
       "ExcludedCharge-Input": {
         "properties": {
@@ -19814,6 +20519,53 @@
             "type": "string",
             "format": "date-time",
             "title": "Assessed At"
+          },
+          "tender": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tender",
+            "description": "N6.1–N6.5 tender evaluation"
+          },
+          "bid_recommendation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_BID",
+                  "REWORK",
+                  "BID_CANDIDATE_FOR_INTERNAL_REVIEW"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid Recommendation"
+          },
+          "source_revisions": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Source Revisions",
+            "description": "exact inputs this record is locked to"
+          },
+          "assessment_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Sha256",
+            "description": "SHA-256 of the record without this field"
           }
         },
         "additionalProperties": false,
@@ -19836,6 +20588,137 @@
           "assessed_at"
         ],
         "title": "N6CommercialAssessment"
+      },
+      "N6TenderReview": {
+        "properties": {
+          "assessment_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Assessment Sha256"
+          },
+          "tender_revision_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Tender Revision Sha256"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessment_sha256",
+          "tender_revision_sha256",
+          "decision",
+          "reason"
+        ],
+        "title": "N6TenderReview"
+      },
+      "N6TenderReviewRecord": {
+        "properties": {
+          "assessment_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Assessment Sha256"
+          },
+          "tender_revision_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Tender Revision Sha256"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Reason"
+          },
+          "review_id": {
+            "type": "string",
+            "title": "Review Id"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "assessment_id": {
+            "type": "string",
+            "title": "Assessment Id"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "approval_event_id": {
+            "type": "string",
+            "title": "Approval Event Id"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "approvals_synthetic": {
+            "type": "boolean",
+            "const": true,
+            "title": "Approvals Synthetic",
+            "default": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reviewed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assessment_sha256",
+          "tender_revision_sha256",
+          "decision",
+          "reason",
+          "review_id",
+          "tenant_id",
+          "project_id",
+          "tender_id",
+          "assessment_id",
+          "reviewer",
+          "approval_event_id",
+          "reviewed_at"
+        ],
+        "title": "N6TenderReviewRecord"
       },
       "N6Terms": {
         "properties": {
@@ -22121,6 +23004,102 @@
         ],
         "title": "PriceBreak"
       },
+      "PriceSensitivityRequest": {
+        "properties": {
+          "assessment_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Sha256",
+            "description": "lock to this assessment"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/PriceSensitivityScenario"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Scenarios"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenarios"
+        ],
+        "title": "PriceSensitivityRequest"
+      },
+      "PriceSensitivityScenario": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Scenario Id"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Label"
+          },
+          "price_discount_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Discount Pct",
+            "default": "0"
+          },
+          "cost_increase_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Cost Increase Pct",
+            "default": "0"
+          },
+          "additional_security_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Additional Security Pct",
+            "description": "extra performance security, percentage points",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "label"
+        ],
+        "title": "PriceSensitivityScenario"
+      },
       "ProposalGenerator": {
         "properties": {
           "kind": {
@@ -23321,6 +24300,55 @@
           "superseded"
         ],
         "title": "ReportSummary"
+      },
+      "RequiredDocument": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Doc Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EMD_DECLARATION",
+              "PERFORMANCE_SECURITY_DECLARATION",
+              "TECHNICAL_COMPLIANCE_SHEET",
+              "PRICE_SCHEDULE",
+              "EXPERIENCE_CERTIFICATE",
+              "TURNOVER_DECLARATION",
+              "OEM_AUTHORIZATION",
+              "TEST_REPORT",
+              "OTHER"
+            ],
+            "title": "Kind"
+          },
+          "mandatory": {
+            "type": "boolean",
+            "title": "Mandatory",
+            "default": true
+          },
+          "linked_clauses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Linked Clauses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "doc_id",
+          "title",
+          "kind"
+        ],
+        "title": "RequiredDocument"
       },
       "Requirement": {
         "properties": {
@@ -25025,6 +26053,77 @@
         ],
         "title": "TenderAttachment"
       },
+      "TenderClause": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Clause Id"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "ELIGIBILITY",
+              "TECHNICAL",
+              "COMMERCIAL",
+              "LEGAL",
+              "DELIVERY"
+            ],
+            "title": "Category"
+          },
+          "requirement": {
+            "type": "string",
+            "enum": [
+              "MANDATORY",
+              "PREFERRED"
+            ],
+            "title": "Requirement"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Text"
+          },
+          "reviewer_owner": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Reviewer Owner",
+            "description": "principal id who verifies the claimed evidence"
+          },
+          "evidence_required": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Required",
+            "description": "required document ids for this clause"
+          },
+          "upstream_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upstream Ref",
+            "description": "N0 artifact ID@REV, optionally #REQ-ID for an N2 PRD requirement"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "clause_id",
+          "category",
+          "requirement",
+          "text",
+          "reviewer_owner"
+        ],
+        "title": "TenderClause",
+        "description": "One tender clause: mandatory or preferred, owned by a named internal reviewer."
+      },
       "TenderDeadline": {
         "properties": {
           "evidence_id": {
@@ -25055,6 +26154,247 @@
           "deadline_at"
         ],
         "title": "TenderDeadline"
+      },
+      "TenderIntake": {
+        "properties": {
+          "tender_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Tender Id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Title"
+          },
+          "buyer_ref": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Buyer Ref",
+            "description": "pseudonymous synthetic buyer reference"
+          },
+          "data_origin": {
+            "type": "string",
+            "const": "SYNTHETIC",
+            "title": "Data Origin",
+            "default": "SYNTHETIC"
+          },
+          "source": {
+            "$ref": "#/components/schemas/TenderSource"
+          },
+          "opportunity_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opportunity Ref",
+            "description": "N1 opportunity: N0 artifact ID@REV"
+          },
+          "terms_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+            "title": "Terms Id",
+            "description": "the N6 customer terms this tender is priced on"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "default": "INR"
+          },
+          "bid_due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bid Due At"
+          },
+          "prep_buffer_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Prep Buffer Days",
+            "description": "internal deadline = due − buffer",
+            "default": 3
+          },
+          "performance_security_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Performance Security Pct",
+            "default": "5"
+          },
+          "emd_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Emd Amount",
+            "default": "0"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/TenderClause"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Clauses"
+          },
+          "required_documents": {
+            "items": {
+              "$ref": "#/components/schemas/RequiredDocument"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Required Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tender_id",
+          "title",
+          "buyer_ref",
+          "source",
+          "terms_id",
+          "quantity",
+          "bid_due_at",
+          "clauses"
+        ],
+        "title": "TenderIntake"
+      },
+      "TenderRevisionRecord": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "tender_id": {
+            "type": "string",
+            "title": "Tender Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "intake": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Intake"
+          },
+          "clause_changed_in": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Clause Changed In"
+          },
+          "amendments": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Amendments"
+          },
+          "data_label": {
+            "type": "string",
+            "title": "Data Label",
+            "default": "SYNTHETIC TENDER - fabricated tender, eligibility declarations, evidence and approvals for internal demonstration; official eligibility is not verified."
+          },
+          "recorded_by": {
+            "type": "string",
+            "title": "Recorded By"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Recorded At"
+          },
+          "revision_sha256": {
+            "type": "string",
+            "title": "Revision Sha256"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tenant_id",
+          "project_id",
+          "tender_id",
+          "revision",
+          "intake",
+          "clause_changed_in",
+          "amendments",
+          "recorded_by",
+          "recorded_at",
+          "revision_sha256"
+        ],
+        "title": "N6TenderRevision"
+      },
+      "TenderSource": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id",
+            "description": "N0 source (data_origin SYNTHETIC, permitted COMMERCIAL)"
+          },
+          "document_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Document Sha256",
+            "description": "SHA-256 of the synthetic tender document"
+          },
+          "portal_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Reference",
+            "description": "free-text label only; never dereferenced"
+          },
+          "portal_connection": {
+            "type": "string",
+            "const": "NONE",
+            "title": "Portal Connection",
+            "default": "NONE"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_id",
+          "document_sha256"
+        ],
+        "title": "TenderSource"
       },
       "TermsRef": {
         "properties": {

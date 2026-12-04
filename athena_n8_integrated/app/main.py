@@ -1,5 +1,6 @@
-"""Combined ATHENA N0–N8 entry point (N0 gateway, N1, N2, N3, N4, N5, N6 commercial review, N7 finance,
-N8 production telemetry, genealogy & lifecycle intelligence) plus the ``/mvp`` browser dashboard.
+"""Combined ATHENA N0–N8 entry point (N0 gateway, N1, N2, N3, N4, N5, N6 commercial intelligence & synthetic
+government tender execution, N7 finance, N8 production telemetry, genealogy & lifecycle intelligence) plus the
+``/mvp`` browser dashboard (``app/static/index.html``).
 
     uvicorn app.main:app     configuration from N0_*, N1, N3_*, N4_*, N5_*, N7_* and N8_* environment variables
     create_app(Settings(...), n3_settings=..., n5_settings=..., n7_settings=..., n8_settings=...)   tests
@@ -28,7 +29,11 @@ authenticator. Node roles imply the N0 capabilities they need:
     procurement_analyst  → producer             N5 BOM intake, supplier proposals, FX, quotes, lookups, reports
     supplier_quality     → (none)               N5 site verification and supplier qualification
     procurement_approver → gateway_reviewer, release_manager   approve report + quote hashes, N6 / N7 handoff
-    commercial_operator  → (none)               N6 intake of sourcing handoffs
+    commercial_operator  → (none)               N6 intake, terms, assessment, synthetic tender intake /
+                                                amendments / claims / documents, pricing sensitivity
+    commercial_approver  → gateway_reviewer, release_manager   N6 clause verification (as reviewer_owner) and
+                                                the independent internal review that locks the nonbinding
+                                                bid package (never a submission)
     finance_operator     → (none)               N7 intake of sourcing handoffs
     finance_analyst      → producer             N7 finance cases (analyze), feedback
     finance_approver     → gateway_reviewer, release_manager   independent N7 review of the exact
@@ -39,8 +44,9 @@ authenticator. Node roles imply the N0 capabilities they need:
 
 Separate demo authorization: ``N0_DEMO_API_KEY`` and ``N0_APPROVER_KEY`` (both, different, ≥ 16 chars)
 become two static bearer identities in tenant ``N0_DEMO_TENANT`` (default ``demo``): the demo key is a
-``lifecycle_analyst`` (cannot review), the approver key a ``lifecycle_reviewer`` (cannot import or
-analyze). JWT identities keep working alongside them.
+``lifecycle_analyst`` + ``commercial_operator`` (cannot review), the approver key a ``lifecycle_reviewer`` +
+``commercial_approver`` (cannot import, analyze, record terms or claim tender evidence). JWT identities keep
+working alongside them.
 """
 from __future__ import annotations
 
@@ -71,6 +77,7 @@ from .n5.config import N5Settings
 from .n5.router import install as install_n5
 from .n6 import commercial as _n6_commercial_tables  # noqa: F401  registers the N6 commercial tables
 from .n6 import service as _n6_tables  # noqa: F401  registers the N6 tables
+from .n6 import tender as _n6_tender_tables  # noqa: F401  registers the N6 v2 tender tables
 from .n6.router import install as install_n6
 from .n7 import db as _n7_finance_tables  # noqa: F401  registers the N7 finance tables
 from .n7 import service as _n7_tables  # noqa: F401  registers the N7 tables
@@ -85,7 +92,7 @@ NODE_ROLES = ["analyst", "approver", "service", "product_manager", "product_auth
               "vendor_submitter", "design_authority", "test_engineer", "lab_importer", "quality_reviewer",
               "test_authority", "quality_lead", "lifecycle_operator", "procurement_analyst", "supplier_quality",
               "procurement_approver", "commercial_operator", "finance_operator", "finance_analyst",
-              "finance_approver", "lifecycle_analyst", "lifecycle_reviewer"]
+              "finance_approver", "lifecycle_analyst", "lifecycle_reviewer", "commercial_approver"]
 NODE_ROLE_IMPLICATIONS = {
     "analyst": ["producer"], "approver": ["gateway_reviewer", "release_manager"],
     "service": ["producer", "node_service"], "product_manager": [],
@@ -97,9 +104,11 @@ NODE_ROLE_IMPLICATIONS = {
     "procurement_approver": ["gateway_reviewer", "release_manager"], "commercial_operator": [],
     "finance_operator": [], "finance_analyst": ["producer"],
     "finance_approver": ["gateway_reviewer", "release_manager"], "lifecycle_analyst": ["producer"],
-    "lifecycle_reviewer": ["gateway_reviewer", "release_manager"]}
-DEMO_IDENTITIES = {"demo": ("demo-operator", ["lifecycle_analyst"]), "approver": ("demo-approver", ["lifecycle_reviewer"])}
-MVP_HTML = Path(__file__).resolve().parent / "static" / "mvp.html"
+    "lifecycle_reviewer": ["gateway_reviewer", "release_manager"],
+    "commercial_approver": ["gateway_reviewer", "release_manager"]}
+DEMO_IDENTITIES = {"demo": ("demo-operator", ["lifecycle_analyst", "commercial_operator"]),
+                   "approver": ("demo-approver", ["lifecycle_reviewer", "commercial_approver"])}
+MVP_HTML = Path(__file__).resolve().parent / "static" / "index.html"
 # kept for callers of the N0 + N1 build
 N1_ROLES = NODE_ROLES
 N1_ROLE_IMPLICATIONS = NODE_ROLE_IMPLICATIONS
@@ -155,8 +164,9 @@ def create_app(settings: Optional[Settings] = None, *, n1_settings: Optional[N1S
         install_n7(n7_settings or N7Settings.from_env()),
         install_n8(n8_settings or N8Settings.from_env())])
     app.title = ("ATHENA N0–N8 — Data Quality Gateway, Market, Product and Design Intelligence, Quality & "
-                 "Verification, Procurement & BOM Optimization, Commercial Review, Finance & Working Capital, and "
-                 "Production Telemetry, Product Genealogy & Lifecycle Intelligence")
+                 "Verification, Procurement & BOM Optimization, Commercial Intelligence & Tender Execution "
+                 "(synthetic), Finance & Working Capital, and Production Telemetry, Product Genealogy & Lifecycle "
+                 "Intelligence")
 
     @app.get("/mvp", response_class=HTMLResponse, include_in_schema=False)
     def mvp_dashboard() -> HTMLResponse:

@@ -156,6 +156,35 @@ cd athena_n8_integrated && pip install -r requirements.txt && python -m pytest -
 python scripts/smoke_n8.py          # 4-unit 24 V cohort: 1 provisional anomaly, 1 / 4 affected (fabricated arithmetic)
 ```
 
+## ATHENA N6 v2 — Commercial Intelligence & Government Tender Execution Engine
+
+N6 was upgraded **in place** inside `athena_n8_integrated/app/n6`; it is not a standalone app. From
+v2 on, that repository owns `app/n6`, and `athena_n7_integrated` keeps the v1 commercial review. N6 v2
+runs in six stages:
+
+1. **Intake & amendments.** It takes in a synthetic tender and its hash-bound, consistent corrigenda.
+2. **Compliance matrix.** It builds a clause-by-clause matrix of mandatory and preferred clauses.
+   Each clause's `reviewer_owner` verifies it, and a claim goes stale when an amendment changes its
+   clause.
+3. **Evidence completeness.** It checks the required documents and evidence, and the bid and
+   preparation deadlines.
+4. **Commercial & risk.** It computes the margin against N7 policy on the reviewed N7 cost, and
+   compares security + EMD with the simulated N7 cash headroom.
+5. **Bid / no-bid & scenarios.** It recommends bid / no-bid and runs non-mutating pricing scenarios.
+6. **Approval & packaging.** An independent `commercial_approver` reviews the result. N0 then
+   recomputes a new `COMMERCIAL_PROPOSAL`, which is routed to no node, and locks a SHA-256-linked,
+   version-locked internal bid package.
+
+The output is a Nonbinding Commercial Proposal for internal review. Tender evidence, eligibility
+declarations and approvals are synthetic. There is no GeM / CPPP or other portal connection, no
+official eligibility verification, and no signing, submission, purchasing or banking. See
+[athena_n8_integrated/README_N6.md](athena_n8_integrated/README_N6.md).
+
+```bash
+cd athena_n8_integrated
+python scripts/smoke_n6_v2.py --with-n8   # ₹4,750 cost / ₹10,000 sales → 52.5 % margin, ₹700 exposure vs ₹2,250 headroom
+```
+
 ## ATHENA data acquisition pipeline
 
 `data_pipeline/` fetches, verifies and formats the 75 N0–N8 sources (SRC-001..SRC-075). It uses

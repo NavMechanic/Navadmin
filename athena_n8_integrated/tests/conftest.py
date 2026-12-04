@@ -64,6 +64,9 @@ USERS = {
     "la": ("acme", ["lifecycle_analyst"]), "la2": ("acme", ["lifecycle_analyst"]),
     "lr": ("acme", ["lifecycle_reviewer"]), "lr2": ("acme", ["lifecycle_reviewer"]),
     "duall": ("acme", ["lifecycle_analyst", "lifecycle_reviewer"]), "gla": ("globex", ["lifecycle_analyst"]),
+    # N6 v2 tender execution identities
+    "cap": ("acme", ["commercial_approver"]), "cap2": ("acme", ["commercial_approver"]),
+    "dualc": ("acme", ["commercial_operator", "commercial_approver"]),
 }
 VENDOR_CLAIMS = {"ven": "VEN-PCBWORKS", "ven2": "VEN-OTHER"}
 MARKET_USES = ("MARKET_INTELLIGENCE", "RFQ_ANALYSIS", "COMMERCIAL", "FINANCE")

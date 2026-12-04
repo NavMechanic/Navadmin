@@ -1,0 +1,207 @@
+{
+  "schema_version": "N6V2FileManifest.v1",
+  "release": "ATHENA N6 v2.0.0 — Commercial Intelligence & Government Tender Execution Engine (in athena_n8_integrated)",
+  "algorithm": "SHA-256",
+  "data_origin": "SYNTHETIC",
+  "binding": false,
+  "scope_note": "Synthetic tenders only; no GeM / CPPP / portal connection, official eligibility verification, contract signature, external bid submission, purchasing or banking.",
+  "generated_by": "scripts/n6v2_file_manifest.py --write",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "07ac588e43a3aab97731df818de79570f64846c693a89b5946284629efe84e8f",
+      "bytes": 3597
+    },
+    {
+      "path": "README_N6.md",
+      "sha256": "b09173bfcc66aa067af8e47c742b297dc66f3e179918e2bbd76a5076ec149229",
+      "bytes": 15083
+    },
+    {
+      "path": "app/main.py",
+      "sha256": "ae8093536515c37f8034ed36272d4515c395fc1f05f34efadee43130aa3d3d0d",
+      "bytes": 12295
+    },
+    {
+      "path": "app/models.py",
+      "sha256": "21b3041370e67d1e800c2bcdb5f95b3a4a63aa8dbf526a70b693ae17b06de17c",
+      "bytes": 61559
+    },
+    {
+      "path": "app/n6/__init__.py",
+      "sha256": "1e8b783e0b0d291f40e0bcb93f174754565d60268e66e9351d957e4a23a7e5aa",
+      "bytes": 697
+    },
+    {
+      "path": "app/n6/commercial.py",
+      "sha256": "3198031e3e70e15dcc259d4c744e680d5ac7b377a20e426837726415d1a1e2fe",
+      "bytes": 24753
+    },
+    {
+      "path": "app/n6/router.py",
+      "sha256": "0e20ab8900b16a17801f5627f368bbef7d343efd5a34d527f1c75112dde4d290",
+      "bytes": 7811
+    },
+    {
+      "path": "app/n6/service.py",
+      "sha256": "b8c0cba4bb93fbfb6f57b205b80719f7d491851d14799cfe5dc6d36d971644a9",
+      "bytes": 6979
+    },
+    {
+      "path": "app/n6/tender.py",
+      "sha256": "28e900e3a286fe8a34e4e8de511b253644436ef03601d86aecfa933746dd1c23",
+      "bytes": 42302
+    },
+    {
+      "path": "app/n6/tender_engine.py",
+      "sha256": "f779488a8d816705fa4c468c5e71f1fe4569f4d73ed63b4c42c07269a6ed6089",
+      "bytes": 21116
+    },
+    {
+      "path": "app/n6/tender_models.py",
+      "sha256": "1cc3839906649b7c8de0165bd6610876a4b7c7b055b95eeb6b66f19f76c76d65",
+      "bytes": 10396
+    },
+    {
+      "path": "app/pipeline.py",
+      "sha256": "7a4b7a6df54ecf2250ea968dc6177c28887ac02b31e75bfea0d92075ac805347",
+      "bytes": 27487
+    },
+    {
+      "path": "app/rules.py",
+      "sha256": "644996bb1df955832632790e187ff972ed53552bf46ce831857891869e59b152",
+      "bytes": 100831
+    },
+    {
+      "path": "app/schema_export.py",
+      "sha256": "8b60ea1ea6c15d6d5382a4c71772af6aec3d572202a8b42755cec069a39d015e",
+      "bytes": 4058
+    },
+    {
+      "path": "app/static/index.html",
+      "sha256": "c99d003c62a842a1ad436ca0721d22937dc2f8ae69474c64755ebfd877649fe0",
+      "bytes": 57038
+    },
+    {
+      "path": "docs/N6_V2_IMPLEMENTATION_HANDOFF.md",
+      "sha256": "1e647dbc93f3e89586b5ddbbb1a2b9203308e7c594bb79a2494a519d200f8616",
+      "bytes": 10846
+    },
+    {
+      "path": "docs/N6_V2_RELEASE_NOTES.md",
+      "sha256": "46b4ac522f75a8cebc1b59efb76905d2c1504e525cb45901bb383943c5174bee",
+      "bytes": 6660
+    },
+    {
+      "path": "migrations/env.py",
+      "sha256": "65aae4100154b640647ca68601ac41252228d90968e773d40afb60a6df2e1003",
+      "bytes": 2519
+    },
+    {
+      "path": "migrations/versions/0008_n6_v2_tender_execution_tables.py",
+      "sha256": "51ccdbd4d81a956aad9de797e26c8d2a9e34429df564694e1f92957e0eb969c3",
+      "bytes": 6770
+    },
+    {
+      "path": "schemas/n6/AmendmentEntry.schema.json",
+      "sha256": "c13b890fec390e7b5eb31828775fa2ce2698e44d4e18ac655005a3424db32abc",
+      "bytes": 6790
+    },
+    {
+      "path": "schemas/n6/N6EvidenceSubmission.schema.json",
+      "sha256": "ded49b56096606d178abadb11b64a42703ff98c72b7c56d8d0fc4cba9caebdfc",
+      "bytes": 3586
+    },
+    {
+      "path": "schemas/n6/N6TenderReview.schema.json",
+      "sha256": "9fccca1fb47caa180a4b0f608b7cf9cbec5e5621f90e98df4bf7b84d97fc134a",
+      "bytes": 819
+    },
+    {
+      "path": "schemas/n6/N6TenderReviewRecord.schema.json",
+      "sha256": "74bc723e763e78dab625c5c641f981d1fdbdea4f56a3b8b9f68d460fef4c1b70",
+      "bytes": 2027
+    },
+    {
+      "path": "schemas/n6/N6TenderRevision.schema.json",
+      "sha256": "e5ee83ef833e0254fe2274aaff44c2ba4b8e039f40c10d22efbee6708109149f",
+      "bytes": 1701
+    },
+    {
+      "path": "schemas/n6/PriceSensitivityRequest.schema.json",
+      "sha256": "cd9bbfef49960b1ba95b5e604170d83d82dbff272f31c63afc1ae21e3bda7818",
+      "bytes": 2346
+    },
+    {
+      "path": "schemas/n6/PriceSensitivityScenario.schema.json",
+      "sha256": "5a921c01b64a953dde87847d23a6c9aef01a7905b392bcde68400d6558b6f399",
+      "bytes": 1398
+    },
+    {
+      "path": "schemas/n6/RequiredDocument.schema.json",
+      "sha256": "4991926b9bae7dc0349bdf63e7f308cbe772c9a1ceb4463c000b73a74f3f2c18",
+      "bytes": 1098
+    },
+    {
+      "path": "schemas/n6/TenderClause.schema.json",
+      "sha256": "4e457a0b8623fb7899abed057b13581e4fc66227bf0d545cfb0e8156a1c94a5b",
+      "bytes": 1690
+    },
+    {
+      "path": "schemas/n6/TenderIntake.schema.json",
+      "sha256": "cf79fdb50a2c4aaeb9525bfe09e1b359af8c426b60a05df5e1d189d5c0e31c06",
+      "bytes": 7047
+    },
+    {
+      "path": "schemas/n6_commercial_assessment.schema.json",
+      "sha256": "cdf8727034e836a5fbeb58e45d075706226d3cb21f18a41610e4a69c51aad5a6",
+      "bytes": 5490
+    },
+    {
+      "path": "schemas/openapi_combined_n0_n8_n6v2.json",
+      "sha256": "177cb428a3ff3312f9e5076dff032f3a24035dc0187d9248987e3f2351bc394a",
+      "bytes": 729408
+    },
+    {
+      "path": "schemas/payloads/CommercialProposalPayload.v1.schema.json",
+      "sha256": "4da2c441153553dbfc12abffa11dd35f10e2ae50765d6d56fb472ecd11f73fd2",
+      "bytes": 6572
+    },
+    {
+      "path": "scripts/n6v2_file_manifest.py",
+      "sha256": "471624882162b92e497b7bf5c9a4be3b2cd10f4f510bfd5be5d90205509b54ef",
+      "bytes": 3983
+    },
+    {
+      "path": "scripts/smoke_n6_v2.py",
+      "sha256": "19f66a45e154b0769b26f79dad5ec8e7b7abd2d2b2c99e3218e8b9f6eda9bd66",
+      "bytes": 19307
+    },
+    {
+      "path": "scripts/verify_release.py",
+      "sha256": "d4cccb6cb6c610ea60e776b5f4f292a66e59b3f3a624c61bd2eed0558308611e",
+      "bytes": 3120
+    },
+    {
+      "path": "tests/conftest.py",
+      "sha256": "e4861acd1f03dddcc5770acaacfca26932245cc554bb091ac9948a2b8ed5a1e7",
+      "bytes": 15921
+    },
+    {
+      "path": "tests/n6_support.py",
+      "sha256": "deb31230c242f17a1b843600cb3128c5367c5f9ef0a03d2b5a110e1eaff501bd",
+      "bytes": 8823
+    },
+    {
+      "path": "tests/test_n0_sync.py",
+      "sha256": "6e314709f2df62abb0929e9e9f01eced60f6fe089783df651e782d5a34b992df",
+      "bytes": 3746
+    },
+    {
+      "path": "tests/test_n6_v2_controls.py",
+      "sha256": "1d8cb7503248919f12d232a6065504ed418152be390123fae70b3f14bdc1a13b",
+      "bytes": 40303
+    }
+  ],
+  "files_sha256": "74c215c74b2776e18f727578eb93d022c3eb27b1c9e88bf7a0d2df5f5a7c9eca"
+}

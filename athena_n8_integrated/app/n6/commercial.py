@@ -13,6 +13,11 @@
               is no bid, tender or quotation release endpoint.
     live      when N7 costs change after an N6 assessment (new N7 assessment or dossier, N5 / terms
               revision, STALE dossier), the assessment reads REASSESSMENT_REQUIRED until N6 reassesses.
+    tender    (N6 v2) when the project has a synthetic tender (``app/n6/tender.py``), ``assess`` also embeds
+              the N6.1–N6.5 tender evaluation (compliance matrix, documents, deadlines, margin vs N7 policy,
+              security / EMD exposure vs simulated N7 cash headroom, bid / no-bid recommendation), records the
+              exact source revisions it used and seals the record with ``assessment_sha256``. An amendment,
+              new evidence or a passed due date makes it REASSESSMENT_REQUIRED.
 """
 from __future__ import annotations
 
@@ -27,7 +32,7 @@ from sqlalchemy.schema import DDL
 
 from ..db import Base, JSONType, append_only_ddl
 from ..errors import N0Error
-from ..models import utcnow
+from ..models import BidRecommendation, utcnow
 from ..repository import Repository, dump, new_id
 from ..rules import canonical_json, contribution_margin_pct, minimum_selling_price, sha256_hex
 from ..security import Principal
@@ -147,6 +152,15 @@ class N6CommercialAssessment(_Strict):
     supersedes: Optional[str] = None
     assessed_by: str
     assessed_at: datetime
+    # N6 v2 tender execution (absent on projects without a tender and on pre-v2 records)
+    tender: Optional[dict[str, Any]] = Field(default=None, description="N6.1–N6.5 tender evaluation")
+    bid_recommendation: Optional[BidRecommendation] = None
+    source_revisions: dict[str, Any] = Field(default_factory=dict, description="exact inputs this record is locked to")
+    assessment_sha256: Optional[str] = Field(default=None, description="SHA-256 of the record without this field")
+
+
+def assessment_hash(a: "N6CommercialAssessment") -> str:
+    return sha256_hex(canonical_json({k: v for k, v in dump(a).items() if k != "assessment_sha256"}))
 
 
 N6_COMMERCIAL_SCHEMAS = {"n6_commercial_terms": CommercialTermsRequest, "n6_terms_record": N6Terms,
@@ -285,6 +299,16 @@ class CommercialService:
             status = "INDICATIVE_ONLY"
         else:
             status = "NO_COST_BASIS"
+        tsvc = getattr(self.state, "n6t", None)
+        terms_note = findings[0] if basis == "N7_REVIEWED_DOSSIER" and status == "FINANCE_REVIEW_PENDING" else None
+        tender = tsvc.evaluate(t, project_id, terms, basis, cost, target, terms_note) if tsvc else None
+        sources = {"terms": {"ref": f"{terms['terms_id']}@{terms['version']}", "sha256": terms["terms_sha256"]},
+                   "cost_basis": {"basis": basis, **{k: src[k] for k in ("artifact", "payload_sha256",
+                                                                         "assessment_sha256") if k in src}}}
+        if tender is not None:
+            sources["tender"] = {"ref": f"{tender['tender_id']}@{tender['revision']}",
+                                 "sha256": tender["revision_sha256"], "evidence_head": tender["evidence_head"],
+                                 "compliance_matrix_sha256": tender["matrix_sha256"]}
         with self.db.session() as s:
             prev = s.scalars(select(N6AssessmentRow).where(N6AssessmentRow.tenant_id == t,
                                                            N6AssessmentRow.project_id == project_id)
@@ -295,7 +319,10 @@ class CommercialService:
                 cost_scope=scope, project_cost=cost, revenue=revenue, contribution_margin_pct=margin,
                 target_margin=target, p_min_project=p_proj, p_min_unit=p_unit, unit_price=price,
                 price_headroom_unit=headroom, status=status, findings=findings,
-                supersedes=prev.assessment_id if prev else None, assessed_by=p.principal_id, assessed_at=self.clock())
+                supersedes=prev.assessment_id if prev else None, assessed_by=p.principal_id, assessed_at=self.clock(),
+                tender=tender, bid_recommendation=tender["recommendation"] if tender else None,
+                source_revisions=sources)
+            rec = rec.model_copy(update={"assessment_sha256": assessment_hash(rec)})
             s.add(N6AssessmentRow(assessment_id=rec.assessment_id, tenant_id=t, project_id=project_id,
                                   record=dump(rec)))
             repo = Repository(s)
@@ -304,19 +331,33 @@ class CommercialService:
                               node="N6")
             self._event(s, t, project_id, "REASSESSED" if prev else "ASSESSED", p.principal_id,
                         assessment_id=rec.assessment_id, cost_basis=basis)
+            if tender is not None:
+                repo.add_edge(t, f"n6_tender:{tender['tender_id']}@{tender['revision']}",
+                              f"n6_assessment:{rec.assessment_id}", "ASSESSED_BY", node="N6")
             repo.append_audit(tenant_id=t, event_type="N6_COMMERCIAL_ASSESSED", actor_id=p.principal_id,
                               actor_roles=p.roles, subject=f"n6_assessment:{rec.assessment_id}",
                               details={"project_id": project_id, "cost_basis": basis, "status": status,
-                                       "reason": req.reason[:200]})
+                                       "bid_recommendation": rec.bid_recommendation,
+                                       "assessment_sha256": rec.assessment_sha256, "reason": req.reason[:200]})
         return rec
 
     # ------------------------------------------------------------------ live status
-    def _latest(self, tenant: str, project_id: str) -> Optional[N6CommercialAssessment]:
+    def _history(self, tenant: str, project_id: str) -> list[N6CommercialAssessment]:
         with self.db.session() as s:
-            row = s.scalars(select(N6AssessmentRow).where(N6AssessmentRow.tenant_id == tenant,
-                                                          N6AssessmentRow.project_id == project_id)
-                            .order_by(N6AssessmentRow.created_at.desc())).first()
-            return N6CommercialAssessment.model_validate(row.record) if row else None
+            return [N6CommercialAssessment.model_validate(r.record) for r in s.scalars(
+                select(N6AssessmentRow).where(N6AssessmentRow.tenant_id == tenant,
+                                              N6AssessmentRow.project_id == project_id)
+                .order_by(N6AssessmentRow.created_at, N6AssessmentRow.assessment_id))]
+
+    def _latest(self, tenant: str, project_id: str) -> Optional[N6CommercialAssessment]:
+        rows = self._history(tenant, project_id)
+        return rows[-1] if rows else None
+
+    @staticmethod
+    def verify(a: N6CommercialAssessment) -> None:
+        """Hash lock: the stored record must still hash to its ``assessment_sha256``."""
+        if a.assessment_sha256 is None or assessment_hash(a) != a.assessment_sha256:
+            raise N0Error(409, "ASSESSMENT_INTEGRITY", f"assessment {a.assessment_id} does not match its SHA-256 seal")
 
     def live_reasons(self, tenant: str, a: N6CommercialAssessment) -> list[str]:
         reasons = []
@@ -339,6 +380,9 @@ class CommercialService:
                 latest = None
             if latest and latest != a.cost_source.get("assessment_sha256"):
                 reasons.append("N7 costs changed after this assessment (new N7 assessment)")
+        tsvc = getattr(self.state, "n6t", None)
+        if tsvc is not None:
+            reasons += tsvc.live_reasons(tenant, a)
         return list(dict.fromkeys(reasons))
 
     def view(self, tenant: str, project_id: str) -> dict:
@@ -352,7 +396,10 @@ class CommercialService:
                 .order_by(N6CommercialEventRow.created_at, N6CommercialEventRow.event_id))]
         return {"assessment": dump(a), "live_status": "REASSESSMENT_REQUIRED" if reasons else a.status,
                 "reassessment_reasons": reasons, "events": events, "binding": False,
-                "bid_release": "NOT_AVAILABLE: N6 here is internal commercial review only"}
+                "bid_recommendation": a.bid_recommendation,
+                "bid_release": "NOT_AVAILABLE: N6 is internal commercial review only; at most an internal, nonbinding "
+                               "proposal package is produced (GET /v1/n6/projects/{pid}/bid-package) and nothing is "
+                               "submitted to any portal"}
 
     def consumption(self, tenant: str, project_id: str) -> Optional[dict]:
         a = self._latest(tenant, project_id)
@@ -371,4 +418,4 @@ class CommercialService:
 
 
 __all__ = ["CommercialService", "CommercialTermsRequest", "CommercialAssessRequest", "N6CommercialAssessment",
-           "N6Terms", "N6_COMMERCIAL_SCHEMAS", "N6_COMMERCIAL_TABLES", "NONBINDING_COMMERCIAL_LABEL"]
+           "N6Terms", "N6_COMMERCIAL_SCHEMAS", "N6_COMMERCIAL_TABLES", "NONBINDING_COMMERCIAL_LABEL", "assessment_hash"]

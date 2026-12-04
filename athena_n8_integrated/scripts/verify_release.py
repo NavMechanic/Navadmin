@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "RELEASE_MANIFEST.sha256"
 DIRS = ("app", "schemas", "migrations", "scripts", "docs", "examples", "tests")
-TOP = ("README.md", "README_N7.md", "README_N8.md", "alembic.ini", "pytest.ini", "requirements.txt")
+TOP = ("README.md", "README_N6.md", "README_N7.md", "README_N8.md", "alembic.ini", "pytest.ini", "requirements.txt")
 SKIP_PARTS = {"__pycache__", ".pytest_cache", "var", ".mypy_cache"}
 SKIP_SUFFIXES = {".pyc", ".pyo", ".db", ".sqlite", ".log"}
 

@@ -41,7 +41,7 @@ ENUMS = {
                                        "BUYER_RECORD", "COMMERCIAL_SHORTLIST", "SAM_EVIDENCE", "PRD",
                                        "DESIGN_RELEASE", "BOM_RELEASE", "VERIFICATION_RELEASE",
                                        "SOURCING_HANDOFF", "FINANCE_DOSSIER", "TELEMETRY_BATCH",
-                                       "LIFECYCLE_FEEDBACK"},
+                                       "LIFECYCLE_FEEDBACK", "COMMERCIAL_PROPOSAL"},
 }
 
 

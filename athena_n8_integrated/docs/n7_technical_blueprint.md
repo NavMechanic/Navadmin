@@ -29,7 +29,7 @@ authenticator (N0). N7 adds no outbound network calls.
 | `app/rules.py` (N0) | shared finance helpers and the FINANCE_DOSSIER policy | **sole authority** for the release decision |
 | `app/n7/finance.py` | input pinning and verification, persistence, hashing, stale detection, review, N0 submission, views | orchestration only; calculates nothing itself |
 | `app/n6/commercial.py` | terms, cost-basis selection, margin / P_min via the same helpers, live reassessment status | nonbinding, internal |
-| `app/static/mvp.html` | operator UI; calls the API with the operator's JWTs | display only |
+| `app/static/index.html` (`mvp.html` in `athena_n7_integrated`) | operator UI; calls the API with the operator's JWTs | display only |
 
 ## 3. Data model (append-only)
 

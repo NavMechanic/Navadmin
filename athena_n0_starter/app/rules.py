@@ -167,6 +167,14 @@ _CATALOG = [
     ("N0-LCF-005", "LIFECYCLE_STATE_NOT_READY", "BLOCK", "LIFECYCLE", "N0.5", "only READY_FOR_LIFECYCLE_REVIEW assessments may produce feedback"),
     ("N0-LCF-006", "PROPOSAL_EVIDENCE_MISSING", "BLOCK", "LIFECYCLE", "N0.5", "a proposal without evidence, or addressed to another node"),
     ("N0-LCF-007", "LIFECYCLE_INPUT_UNLOCKED", "BLOCK", "REVISION_CONTROL", "N0.5", "the BOM reference is not a pinned, resolvable N3 BOM_RELEASE"),
+    # commercial thread (N6 v2): internal, nonbinding bid packages built from synthetic tenders
+    ("N0-CPR-001", "NONBINDING_PROPOSAL_REQUIRED", "BLOCK", "CLAIMS", "N0.5", "proposal not labelled nonbinding, presented as binding, or marked as externally submitted"),
+    ("N0-CPR-002", "SYNTHETIC_TENDER_REQUIRED", "BLOCK", "SYNTHETIC", "N0.5", "tender evidence is not explicitly synthetic (official tender data is out of scope)"),
+    ("N0-CPR-003", "PROPOSAL_RECOMPUTE_MISMATCH", "BLOCK", "COMMERCIAL", "N0.5", "revenue, margin, security exposure or cash headroom disagrees with N0's recomputation"),
+    ("N0-CPR-004", "CASH_EXPOSURE_BREACH", "BLOCK", "COMMERCIAL", "N0.5", "performance security + EMD exceed the simulated N7 cash headroom"),
+    ("N0-CPR-005", "MANDATORY_EVIDENCE_OPEN", "BLOCK", "COMMERCIAL", "N0.5", "a mandatory clause is unverified or a required document is not prepared"),
+    ("N0-CPR-006", "PROPOSAL_STATE_NOT_READY", "BLOCK", "COMMERCIAL", "N0.5", "only BID_CANDIDATE_FOR_INTERNAL_REVIEW assessments may be packaged"),
+    ("N0-CPR-007", "PROPOSAL_INPUT_UNLOCKED", "BLOCK", "REVISION_CONTROL", "N0.5", "the cost basis is not the pinned, resolvable N7 FINANCE_DOSSIER"),
     # N0.5 hard policy
     ("N0-SYN-001", "SYNTHETIC_AS_REAL", "BLOCK", "SYNTHETIC", "N0.5", "synthetic data presented as real"),
     ("N0-SYN-002", "SYNTHETIC_STAGE_GATE", "BLOCK", "SYNTHETIC", "N0.5", "synthetic data beyond CONCEPT stage"),
@@ -183,7 +191,7 @@ assert len(RULES) == len(_CATALOG)
 HARD_POLICY_CATEGORIES = {"AUTHORIZATION", "TENANT_ISOLATION", "RIGHTS", "IP_LICENSING", "CONFIDENTIALITY",
                           "INTEGRITY", "REVISION_CONTROL", "SYNTHETIC", "CALIBRATION", "SAFETY", "STAGE_GATE",
                           "SAM_INTEGRITY", "DESIGN_INTEGRITY", "METROLOGY", "VERIFICATION", "CLAIMS",
-                          "SOURCING", "FINANCE", "LIFECYCLE"}
+                          "SOURCING", "FINANCE", "LIFECYCLE", "COMMERCIAL"}
 _DIGEST = hashlib.sha256(json.dumps(_CATALOG).encode()).hexdigest()[:12]
 VALIDATOR_VERSION = f"n0-validator/1.0.0+rules.{_DIGEST}"
 
@@ -572,7 +580,8 @@ _SIGNATURES = [("TELEMETRY_BATCH", {"batch_id", "observations", "cohort_serials"
                ("VERIFICATION_RELEASE", {"release_id", "verification_status", "traceability"}),
                ("SOURCING_HANDOFF", {"handoff_id", "lines", "indicative_scope"}),
                ("FINANCE_DOSSIER", {"dossier_id", "revised_cost", "cash"}),
-               ("LIFECYCLE_FEEDBACK", {"feedback_id", "proposals", "proposal_only"})]
+               ("LIFECYCLE_FEEDBACK", {"feedback_id", "proposals", "proposal_only"}),
+               ("COMMERCIAL_PROPOSAL", {"proposal_id", "tender_id", "entries"})]
 
 
 def classify(payload: dict) -> Optional[str]:
@@ -1339,6 +1348,79 @@ def lifecycle_checks(artifact: Artifact, f: Findings, bom_payload: Optional[dict
               "payload.bom_ref")
 
 
+# ----------------------------------------------------------------------------------------------
+# commercial math (N6 v2 computes, N0 recomputes): percentage scaling and security exposure
+# ----------------------------------------------------------------------------------------------
+def scale_pct(amount: Decimal, pct: Decimal) -> Decimal:
+    """amount × (1 + pct / 100), to cents (HALF_UP). Negative pct discounts."""
+    return (Decimal(amount) * (1 + Decimal(pct) / 100)).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP)
+
+
+def security_exposure(revenue: Decimal, security_pct: Decimal, emd: Decimal) -> Decimal:
+    """Performance security (pct of contract value, to cents HALF_UP) plus the earnest-money deposit."""
+    return (Decimal(revenue) * Decimal(security_pct) / 100).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP) + \
+        Decimal(emd)
+
+
+def commercial_proposal_checks(artifact: Artifact, f: Findings, dossier_payload: Optional[dict]) -> None:
+    """N0 policy for the N6 v2 internal bid package: nonbinding, synthetic, recomputed, locked to N7."""
+    if artifact.artifact_type != "COMMERCIAL_PROPOSAL":
+        return
+    from .models import NONBINDING_PROPOSAL_LABEL, SYNTHETIC_TENDER_LABEL
+    f.ran("commercial_proposal_policy")
+    p = artifact.payload
+    if p.get("binding") is not False or p.get("external_submission") != "NOT_PERFORMED" or \
+            p.get("proposal_scope") != NONBINDING_PROPOSAL_LABEL:
+        f.add("NONBINDING_PROPOSAL_REQUIRED", "an N6 package is an internal, nonbinding draft; nothing is submitted",
+              "payload.binding")
+    if p.get("data_origin") != "SYNTHETIC" or not artifact.synthetic or p.get("data_label") != SYNTHETIC_TENDER_LABEL:
+        f.add("SYNTHETIC_TENDER_REQUIRED", "tender data, declarations and evidence must be labelled synthetic",
+              "payload.data_origin")
+    if p.get("bid_recommendation") != "BID_CANDIDATE_FOR_INTERNAL_REVIEW":
+        f.add("PROPOSAL_STATE_NOT_READY", f"bid recommendation is {p.get('bid_recommendation')}",
+              "payload.bid_recommendation")
+    if not p.get("approved_by") or p.get("approved_by") in (p.get("prepared_by") or []):
+        f.add("SEPARATION_OF_DUTIES", "the internal approver must be separate from every preparer",
+              "payload.approved_by")
+    if p.get("mandatory_verified") != p.get("mandatory_clauses") or \
+            p.get("documents_prepared") != p.get("required_documents"):
+        f.add("MANDATORY_EVIDENCE_OPEN", f"{p.get('mandatory_verified')}/{p.get('mandatory_clauses')} mandatory "
+                                         f"clauses verified, {p.get('documents_prepared')}/{p.get('required_documents')}"
+                                         " documents prepared", "payload")
+    problems = []
+    d = {k: _dec(p.get(k)) for k in ("unit_price", "revenue", "project_cost", "contribution_margin_pct",
+                                    "min_margin_policy_pct", "performance_security_pct", "emd_amount",
+                                    "security_exposure", "cash_min_balance", "cash_buffer", "cash_headroom")}
+    try:
+        qty = int(p.get("quantity"))
+        if d["revenue"] != d["unit_price"] * qty:
+            problems.append("revenue ≠ unit price × quantity")
+        margin = contribution_margin_pct(d["revenue"], d["project_cost"])
+        if d["contribution_margin_pct"] != margin:
+            problems.append(f"contribution margin {d['contribution_margin_pct']} ≠ {margin}")
+        exposure = security_exposure(d["revenue"], d["performance_security_pct"], d["emd_amount"])
+        if d["security_exposure"] != exposure:
+            problems.append(f"security exposure {d['security_exposure']} ≠ {exposure}")
+        headroom = d["cash_min_balance"] - d["cash_buffer"]
+        if d["cash_headroom"] != headroom:
+            problems.append(f"cash headroom {d['cash_headroom']} ≠ {headroom}")
+        if margin < d["min_margin_policy_pct"]:
+            f.add("MARGIN_BELOW_POLICY", f"margin {margin} % < policy {d['min_margin_policy_pct']} %",
+                  "payload.contribution_margin_pct")
+        if exposure > headroom:
+            f.add("CASH_EXPOSURE_BREACH", f"security exposure {exposure} > simulated cash headroom {headroom}",
+                  "payload.security_exposure")
+    except (TypeError, ValueError, InvalidOperation) as exc:
+        problems.append(f"incomplete commercial figures: {exc}")
+    if problems:
+        f.add("PROPOSAL_RECOMPUTE_MISMATCH", "; ".join(problems)[:1500], "payload")
+    ref = p.get("cost_basis_ref")
+    if not isinstance(ref, str) or ref not in artifact.source_artifact_ids or dossier_payload is None or \
+            _dec(dossier_payload.get("revised_cost")) != d["project_cost"] or dossier_payload.get("binding") is not False:
+        f.add("PROPOSAL_INPUT_UNLOCKED", f"cost_basis_ref {ref!r} must be the pinned N7 FINANCE_DOSSIER whose revised "
+                                         "cost is the project cost", "payload.cost_basis_ref")
+
+
 def _num(v: Any) -> Optional[float]:
     d = _dec(v)
     return float(d) if d is not None else None
@@ -1449,7 +1531,7 @@ TYPE_DESTINATIONS = {
     "MARKET_BATCH": ["N1"], "BUYER_RECORD": ["N1"], "COMMERCIAL_SHORTLIST": ["N6"], "SAM_EVIDENCE": ["N7"],
     "PRD": ["N3"], "DESIGN_RELEASE": ["N4"], "BOM_RELEASE": ["N5"], "VERIFICATION_RELEASE": ["N6", "N7", "N8"],
     "SOURCING_HANDOFF": ["N6", "N7"], "FINANCE_DOSSIER": ["N6"], "TELEMETRY_BATCH": ["N8"],
-    "LIFECYCLE_FEEDBACK": ["N2", "N3", "N4", "N5", "N7"],
+    "LIFECYCLE_FEEDBACK": ["N2", "N3", "N4", "N5", "N7"], "COMMERCIAL_PROPOSAL": [],
 }
 PURPOSE_DESTINATIONS = {
     "RFQ_ANALYSIS": ["N1", "N2", "N6"], "PRODUCT_DEFINITION": ["N2", "N3"], "DESIGN_ENGINEERING": ["N3", "N4", "N5"],

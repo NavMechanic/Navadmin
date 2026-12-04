@@ -616,7 +616,7 @@ def test_eleven_n8_schemas_and_fifteen_endpoints():
     titles = {json.loads((ROOT / "schemas" / f"{n}.schema.json").read_text())["title"] for n in N8_SCHEMAS}
     assert titles == {"CohortCreate", "UnitGenealogy", "ComponentLot", "TelemetryBatch", "TelemetryObservation",
                       "WarrantyBatch", "WarrantyCase", "N8Review", "N8Feedback", "AIProposal", "UntrustedProposalBatch"}
-    spec = json.loads((ROOT / "schemas" / "openapi_combined_n0_n8.json").read_text())
+    spec = json.loads((ROOT / "schemas" / "openapi_combined_n0_n8_n6v2.json").read_text())
     ops = [(p, m) for p, v in spec["paths"].items() if p.startswith("/v1/n8/") for m in v if m in ("get", "post")]
     assert len(ops) == 15
     for prefix in ("/v1/gateway", "/v1/n1", "/v1/n2", "/v1/n3", "/v1/n4", "/v1/n5", "/v1/n6", "/v1/n7"):
@@ -635,7 +635,7 @@ def test_migration_0007_and_legacy_endpoints(flow8, tmp_path, monkeypatch):
     command.upgrade(cfg, "head")
     eng = create_engine(url)
     with eng.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0007"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0008"   # 0008: N6 v2
         trig = {r[0] for r in conn.execute(text("SELECT name FROM sqlite_master WHERE type = 'trigger'"))}
     assert all(f"{t}_no_update" in trig for t in N8_LIFECYCLE_TABLES)
     command.check(cfg)

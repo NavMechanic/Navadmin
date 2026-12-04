@@ -15,6 +15,7 @@ from app.n4 import db as _n4_tables  # noqa: F401  register the N4 tables
 from app.n5 import db as _n5_tables  # noqa: F401  register the N5 tables
 from app.n6 import commercial as _n6_commercial_tables  # noqa: F401  register the N6 commercial tables
 from app.n6 import service as _n6_tables  # noqa: F401  register the N6 tables
+from app.n6 import tender as _n6_tender_tables  # noqa: F401  register the N6 v2 tender tables
 from app.n7 import db as _n7_finance_tables  # noqa: F401  register the N7 finance tables
 from app.n7 import service as _n7_tables  # noqa: F401  register the N7 tables
 from app.n8 import db as _n8_lifecycle_tables  # noqa: F401  register the N8 lifecycle tables

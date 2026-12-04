@@ -22,7 +22,7 @@ stages:
 > - **N6 commercial review is new** (`app/n6/commercial.py`). Before this, N6 was only the minimal
 >   receiver of N5 handoffs. It now has versioned customer terms and an internal margin / price-floor
 >   assessment. It has **no bid, tender or quotation release**.
-> - **The `/mvp` dashboard is new** (`app/static/mvp.html`).
+> - **The `/mvp` dashboard is new** (`app/static/mvp.html`; `app/static/index.html` in this N0–N8 repo).
 > - **"Separate N0_APPROVER_KEY" is a separate signed identity.** This line already replaced static
 >   demo keys with JWT (from N5), so the approver is a separately signed `finance_approver` JWT
 >   identity, plus the exact assessment SHA-256. The approver must not be the analyst, the case
@@ -44,7 +44,7 @@ app/n7/db.py          append-only tables n7_cases / n7_assessments / n7_reviews 
 app/n7/router.py      /v1/n7 API (8 finance endpoints + the earlier intake endpoints)
 app/n7/service.py     earlier intake of N5 handoffs as draft material cost records (kept)
 app/n6/commercial.py  N6 terms (versioned), commercial assessment, REASSESSMENT_REQUIRED live status
-app/static/mvp.html   /mvp dashboard (cash-flow chart, stress, review, JSON export); no external assets
+app/static/index.html /mvp dashboard (mvp.html in athena_n7_integrated) (cash-flow chart, stress, review, JSON export); no external assets
 app/rules.py          (N0) shared finance helpers + FINANCE_DOSSIER policy N0-FIN-001..011
 migrations/versions/0006_n6_commercial_n7_finance_tables.py
 scripts/smoke_n7.py   synthetic end-to-end smoke run (SIMULATED funding, CONCEPT stage)

@@ -1,6 +1,6 @@
 """Regenerate ``schemas/`` from the Pydantic models (N0 families, N1 ``n1_*``, N2 ``n2_*``, N3 ``n3_*``,
-N4 ``n4_*``, N5 ``n5_*``, N6 ``n6_*``, N7 ``n7_*`` and N8 ``n8_*`` schemas and the combined
-``openapi_combined_n0_n8.json``).
+N4 ``n4_*``, N5 ``n5_*``, N6 ``n6_*`` (v2 tender contracts under ``schemas/n6/``), N7 ``n7_*`` and
+N8 ``n8_*`` schemas and the combined ``openapi_combined_n0_n8_n6v2.json``).
 
     python -m app.schema_export            # write
     python -m app.schema_export --check    # exit 1 if the committed files have drifted
@@ -21,6 +21,7 @@ from .n4.models import N4_EXTRA_SCHEMAS, N4_SCHEMAS
 from .n5.models import N5_EXTRA_SCHEMAS, N5_SCHEMAS
 from .n6.commercial import N6_COMMERCIAL_SCHEMAS
 from .n6.service import N6_SCHEMAS
+from .n6.tender_models import N6_V2_SCHEMAS
 from .n7.models import N7_EXTRA_SCHEMAS
 from .n7.models import N7_SCHEMAS as N7_FINANCE_SCHEMAS
 from .n7.service import N7_SCHEMAS
@@ -29,7 +30,7 @@ from .n8.service import N8_LEGACY_SCHEMAS
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "schemas"
 DIALECT = "https://json-schema.org/draft/2020-12/schema"
-OPENAPI_FILE = "openapi_combined_n0_n8.json"
+OPENAPI_FILE = "openapi_combined_n0_n8_n6v2.json"
 
 
 def schema_for(name: str, model) -> dict:
@@ -45,6 +46,8 @@ def all_schemas() -> dict[str, dict]:
                  **N7_FINANCE_SCHEMAS, **N7_EXTRA_SCHEMAS, **N8_LEGACY_SCHEMAS, **N8_SCHEMAS,
                  **N8_RECORD_SCHEMAS}.items():
         out[f"{n}.schema.json"] = schema_for(n, m)
+    for n, m in N6_V2_SCHEMAS.items():
+        out[f"n6/{n}.schema.json"] = schema_for(f"n6/{n}", m)
     return out
 
 

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:athena:schema:n6/RequiredDocument",
+  "additionalProperties": false,
+  "properties": {
+    "doc_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:\\-]{0,127}$",
+      "title": "Doc Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "EMD_DECLARATION",
+        "PERFORMANCE_SECURITY_DECLARATION",
+        "TECHNICAL_COMPLIANCE_SHEET",
+        "PRICE_SCHEDULE",
+        "EXPERIENCE_CERTIFICATE",
+        "TURNOVER_DECLARATION",
+        "OEM_AUTHORIZATION",
+        "TEST_REPORT",
+        "OTHER"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "mandatory": {
+      "default": true,
+      "title": "Mandatory",
+      "type": "boolean"
+    },
+    "linked_clauses": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Linked Clauses",
+      "type": "array"
+    }
+  },
+  "required": [
+    "doc_id",
+    "title",
+    "kind"
+  ],
+  "title": "RequiredDocument",
+  "type": "object"
+}

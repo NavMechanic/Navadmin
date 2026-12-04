@@ -21,4 +21,17 @@ def test_release_manifest_verifies():
     lines = (ROOT / "RELEASE_MANIFEST.sha256").read_text().splitlines()
     assert all(len(line.split("  ", 1)[0]) == 64 for line in lines)
     assert any(line.endswith("  app/n8/engine.py") for line in lines)
-    assert any(line.endswith("  schemas/openapi_combined_n0_n8.json") for line in lines)
+    assert any(line.endswith("  schemas/openapi_combined_n0_n8_n6v2.json") for line in lines)
+
+
+def test_n6v2_file_manifest_verifies():
+    spec = importlib.util.spec_from_file_location("n6v2_file_manifest", str(ROOT / "scripts" / "n6v2_file_manifest.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.verify() == []
+    import json
+    doc = json.loads((ROOT / "docs" / "N6V2_FILE_SHA256_MANIFEST.json").read_text())
+    paths = {f["path"] for f in doc["files"]}
+    assert {"app/n6/tender.py", "app/n6/tender_engine.py", "schemas/n6/TenderIntake.schema.json",
+            "scripts/smoke_n6_v2.py", "tests/test_n6_v2_controls.py", "README_N6.md"} <= paths
+    assert doc["data_origin"] == "SYNTHETIC" and doc["binding"] is False

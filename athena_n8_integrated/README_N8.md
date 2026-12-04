@@ -56,7 +56,7 @@ app/n8/service.py     intake of N4 VERIFICATION_RELEASEs (kept from the minimal 
 app/n8/router.py      the 15 /v1/n8 endpoints
 app/rules.py (N0)     TELEMETRY_BATCH (N0-TEL-001..007) and LIFECYCLE_FEEDBACK (N0-LCF-001..007) policy,
                       to_canonical / unique_affected_units / observed_proportion_pct / cost_to_allowance_pct
-app/static/mvp.html   /mvp dashboard with the N8 section
+app/static/index.html /mvp dashboard (formerly mvp.html) with the N6 v2 and N8 sections
 scripts/smoke_n8.py   synthetic 4-unit 24 V cohort end to end (demo key + approver key)
 RELEASE_MANIFEST.sha256, scripts/verify_release.py   SHA-256 release verification
 ```
@@ -91,7 +91,7 @@ Record schemas sit alongside them:
 - `n8_verified_unit_record`, `n8_monitor`, `n8_intake`
 - N0 `payloads/TelemetryBatchPayload.v1` and `payloads/LifecycleFeedbackPayload.v1`
 
-The combined spec is `schemas/openapi_combined_n0_n8.json`.
+The combined spec is `schemas/openapi_combined_n0_n8_n6v2.json`.
 
 ## Guardrails
 
@@ -150,9 +150,9 @@ cd athena_n8_integrated && pip install -r requirements.txt
 python -m pytest -q                          # full N0–N8 suite
 python scripts/smoke_n8.py                   # synthetic 4-unit 24 V cohort, demo key + approver key
 N0_DEMO_API_KEY=… N0_APPROVER_KEY=… uvicorn app.main:app      # http://127.0.0.1:8000/mvp (N8 section)
-python -m app.schema_export --check          # schemas + openapi_combined_n0_n8.json drift check
+python -m app.schema_export --check          # schemas + openapi_combined_n0_n8_n6v2.json drift check
 python scripts/verify_release.py             # SHA-256 release manifest
-N0_DATABASE_URL=sqlite:///./var/athena.db alembic upgrade head   # 0001 … 0007
+N0_DATABASE_URL=sqlite:///./var/athena.db alembic upgrade head   # 0001 … 0008 (0008: N6 v2)
 ```
 
 ## Tests
@@ -174,8 +174,8 @@ N0_DATABASE_URL=sqlite:///./var/athena.db alembic upgrade head   # 0001 … 0007
 - stale handoffs, tenant isolation, append-only tables, the 11 schemas and 15 endpoints, migration
   0007, the dashboard and the smoke script.
 
-`tests/test_n0_sync.py` checks that the vendored N0–N7 copies are byte-identical to their source
-repositories.
+`tests/test_n0_sync.py` checks that the vendored N0–N5 and N7 copies are byte-identical to their
+source repositories. N6 (v2, see [README_N6.md](README_N6.md)) and N8 are owned here.
 
 ## Not verified here
 

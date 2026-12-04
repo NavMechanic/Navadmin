@@ -1,6 +1,7 @@
 """This repository vendors N0 (from ``athena_n0_starter``), N1 (from ``athena_n1_integrated``), the N2 /
 N3 packages (from ``athena_n3_integrated``), N4 (from ``athena_n4_integrated``), N5 (from
-``athena_n5_integrated``) and N6 / N7 (from ``athena_n7_integrated``); N8 is owned here. These tests
+``athena_n5_integrated``) and N7 (from ``athena_n7_integrated``); N6 (upgraded in place to the N6 v2
+commercial intelligence & tender execution engine) and N8 are owned here. These tests
 fail as soon as a copy drifts: change the source repository and copy the file into every integrated
 repository. Skipped when this directory is used on its own, outside the monorepo."""
 from __future__ import annotations
@@ -63,8 +64,7 @@ def test_vendored_n5_matches_athena_n5_integrated():
 
 
 @pytest.mark.skipif(not (N7 / "app" / "n7").is_dir(), reason="athena_n7_integrated not present next to this repo")
-def test_vendored_n6_n7_match_athena_n7_integrated():
-    for pkg in ("n6", "n7"):
-        assert _drift(N7 / "app" / pkg, ROOT / "app" / pkg) == [], pkg
+def test_vendored_n7_matches_athena_n7_integrated():
+    assert _drift(N7 / "app" / "n7", ROOT / "app" / "n7") == []      # app/n6 is owned here since N6 v2
     mig = "migrations/versions/0006_n6_commercial_n7_finance_tables.py"
     assert (ROOT / mig).read_bytes() == (N7 / mig).read_bytes()

@@ -192,6 +192,18 @@ Errors are `{"detail": {"code": ..., "message": ...}}`. Refusals are audited as 
     count, the observed proportion, the service-cost total and the cost-to-allowance ratio with the
     shared helpers. It requires a READY state, separation of duties, evidenced proposals and a pinned
     BOM_RELEASE.
+- `COMMERCIAL_PROPOSAL` (purpose `COMMERCIAL`) is the N6 v2 internal bid package. It is routed to
+  **no node** (`N0-CPR-001..007`). It BLOCKs any of these:
+  - a proposal that is binding, externally submitted or not labelled nonbinding;
+  - tender evidence that is not explicitly synthetic;
+  - revenue, margin, security exposure (`security_exposure`) or cash headroom that disagrees with
+    N0's recomputation;
+  - security + EMD above the simulated headroom;
+  - an unverified mandatory clause or an unprepared required document;
+  - a recommendation other than `BID_CANDIDATE_FOR_INTERNAL_REVIEW`;
+  - a cost basis that is not the pinned, non-binding N7 FINANCE_DOSSIER whose `revised_cost` matches.
+
+  It also applies separation of duties and the N7 margin policy.
 - `openapi.json`
 
 ```bash
@@ -266,6 +278,7 @@ python -m pytest -q
 | `tests/test_verification_artifacts.py` | guard-band cases incl. 24.48 ± 0.05 V vs 24.5 V → INDETERMINATE; VERIFICATION_RELEASE routes to N8 / N6 / N7 by purpose; every N0-VER block; synthetic-as-physical; attribute inspections; research-only reliability and licensed AP accepted; PRD hazard references; Parquet sniffing |
 | `tests/test_sourcing_artifacts.py` | Q_order ceiling / MOQ / pack cases; price-break selection; exact Decimal (₹142 + ₹102 = ₹244); MPN normalisation; SOURCING_HANDOFF routes to N6 / N7; every N0-PRC block; FX assumptions; DNP lines; source-rights revocation (listeners, release refusal, failing listener); EDI sniffing |
 | `tests/test_finance_artifacts.py` | revised cost / margin / P_min (rounded up) math; same-day cash netting and the opening-balance minimum; stress escalation, delay and added costs; FINANCE_DOSSIER routes only to N6; every N0-FIN block; recompute mismatches; synthetic drafts (CONCEPT passes, PROTOTYPE blocks) |
+| `tests/test_commercial_proposal_artifacts.py` | `scale_pct` / `security_exposure` exactness; COMMERCIAL_PROPOSAL passes with no route (even when destinations are requested); every N0-CPR block incl. recompute mismatches, cash-exposure breach, open mandatory evidence, unpinned cost basis, separation of duties and margin policy; binding / submitted / real tender data refused |
 | `tests/test_lifecycle_artifacts.py` | exact Decimal unit conversion (mV, °F, K); unique affected units, proportions, cost ratios, threshold deviations; TELEMETRY_BATCH routes to N8 and every N0-TEL rework / block; LIFECYCLE_FEEDBACK routes only to its target and every N0-LCF block, including recompute mismatches, claims and synthetic / production labelling |
 
 ## Not verified here
